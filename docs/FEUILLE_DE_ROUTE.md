@@ -157,9 +157,10 @@ Trouvés en testant la 1.2.3 aujourd'hui.
 | 126 | **Comparaison de parc : quels postes n'ont pas repris leur cycle programmé, et qu'ont-ils en commun que les autres n'ont pas ?** | proposé à l'auteur le 12/11/2026 (deux postes identiques sur 32 ne se rallumaient plus) — **validé le même jour, écrit le même jour** (après la CI verte du lot B du point 125) ; **confirmé à l'essai pilote du 12/11/2026** (carte sur les postes A et B) ; voir la section du point 126 |
 | 127 | **Campagne de vol de secrets GitHub (novembre 2026) : le dépôt a-t-il été touché ?** | question de l'auteur le 12/11/2026 — exposition lue dans les workflows, vérifications transmises à l'auteur ; durcissement proposé, go attendu ; voir la section du point 127 |
 | 128 | **Protection antivirus : présence, état et mise à jour, quel que soit l'antivirus — carte « antivirus pas à jour »** | discuté le 17/11/2026, **retenu par l'auteur sur le principe** (« on tombe d'accord ») ; écriture sur go, en petit lot ; voir la section du point 128 |
-| 129 | **Ce qui démarre avec Windows : nouveautés depuis le dernier diagnostic, restes de désinstallation, points de démarrage détournés** (idées tirées de l'outil Autoruns, sans le copier ni en dépendre) | discuté le 17/11/2026, **retenu par l'auteur pour plus tard**, trois lots dans l'ordre A, B, C ; écriture sur go, en petits lots ; voir la section du point 129 |
+| 129 | **Ce qui démarre avec Windows : nouveautés depuis le dernier diagnostic, restes de désinstallation, points de démarrage détournés, réglages msconfig oubliés après un dépannage** (idées tirées de l'outil Autoruns, sans le copier ni en dépendre ; lot D tiré de msconfig) | discuté le 17/11/2026, **retenu par l'auteur pour plus tard**, trois lots dans l'ordre A, B, C ; **lot D (msconfig) retenu le 06/12/2026** ; écriture sur go, en petits lots ; voir la section du point 129 |
 | 130 | **Rapport du parc : ne comparer que les pilotes réellement chargés** (des pilotes inscrits par Windows pour du matériel absent étaient dits « à mettre à jour ») | constaté au rapport du parc du 17/11/2026, confirmé le même jour sur un poste ; **écrit le 17/11/2026** (défaut constaté) — voir la section du point 130 |
 | 131 | **Surveiller les composants de FaultTracePC : une faille connue arrête la construction, alertes GitHub, contrôle mensuel élargi** | proposé le 22/11/2026 après le contrôle des composants, **go de l'auteur le même jour** ; écrit le même jour — voir la section du point 131 |
+| 132 | **Remises à zéro du réseau (Winsock, cache DNS) proposées seulement quand le diagnostic les justifie** (idée tirée de FixWin 11, sans le copier) | discuté le 02/12/2026, **retenu par l'auteur pour plus tard le 06/12/2026** ; stratégies de groupe, pare-feu et base WMI exclus ; écriture sur go ; voir la section du point 132 |
 
 ## 4. Repris — et une dépendance découverte
 
@@ -3348,6 +3349,25 @@ Tranché le 18/09/2026 : les points **43** et **46** ne rejoignent PAS cette ver
 
 ---
 
+## Point 132 — remises à zéro du réseau, proposées seulement quand le diagnostic les justifie — RETENU pour plus tard le 06/12/2026
+
+**Origine** : le 02/12/2026, l'auteur a lu un article sur **FixWin 11** (The Windows Club, gratuit, portable, version 11.2.0 du 13/06/2025 d'après MajorGeeks — non vérifié chez l'éditeur, dont la page n'a pas pu être lue). FixWin applique des réparations toutes faites (modifications du registre ou commandes), rangées en six catégories, et des remises à zéro (« Quick Fixes ») : Winsock, TCP/IP, cache DNS, stratégies de groupe, pare-feu, base WMI. **Il ne diagnostique rien** : l'utilisateur choisit la recette. Il ne crée pas de point de restauration lui-même (MajorGeeks et Softpedia disent que c'est à l'utilisateur de le faire avant). Comparaison faite ce jour-là : FaultTracePC répond à « pourquoi ce PC a un problème ? », FixWin à « je connais le symptôme, quelle recette ? » — ils se complètent. Ce que FixWin a de solide existe déjà dans la réparation guidée (`GuidedRepairWindow.xaml.cs`) : vrai point de restauration (`Checkpoint-Computer`), DISM puis sfc dans le bon ordre, compte rendu illisible dit comme tel.
+
+**Retenu par l'auteur le 06/12/2026** (« je suis d'accord avec les deux points et toutes les remarques que tu as faites ») :
+- proposer une remise à zéro du réseau (Winsock, cache DNS, éventuellement TCP/IP) **seulement** quand le diagnostic trouve un problème réseau qui la justifie — un bouton de la réparation guidée, relié à la carte du rapport comme les autres boutons de la boîte à outils, **jamais en libre-service** ;
+- un point de restauration avant, comme pour sfc et DISM ;
+- une seule réparation à la fois (le développeur de FixWin le conseille lui-même, d'après MajorGeeks).
+
+**Exclu** :
+- **stratégies de groupe locales et pare-feu** — sur un poste du domaine, les remettre à zéro efface des réglages posés exprès ;
+- **base WMI** — c'est d'elle que lisent FaultTracePC, GLPI-Agent et d'autres outils ; Microsoft la réserve au dernier recours, d'après le souvenir de Claude — **non vérifié auprès d'une source Microsoft**, à vérifier si le sujet revient.
+
+**Avis de Claude, noté** : moins de valeur que le lot D du point 129 (qui détecte ce que personne ne voit) ; ici, ce n'est qu'un raccourci vers des commandes connues. **Avant d'écrire** : go de l'auteur ; dire quels constats du diagnostic justifient chaque remise à zéro ; documentation Microsoft de chaque commande.
+
+Sources : [FixWin 11 — MajorGeeks](https://www.majorgeeks.com/files/details/fixwin_11.html) ; [FixWin 11 Review — Softpedia](https://www.softpedia.com/reviews/windows/fixwin-11-review-536743.shtml).
+
+---
+
 ## Point 131 — surveiller les composants de FaultTracePC — ÉCRIT le 22/11/2026
 
 **Go de l'auteur le 22/11/2026** pour les propositions 1 et 3 du contrôle des composants (section suivante) ; la proposition 2 est un réglage GitHub, fait par l'auteur.
@@ -3429,6 +3449,18 @@ Sources : [NuGetAudit et paquets indirects (.NET 10) — Microsoft Learn](https:
 - DLL injectées dans tous les programmes (« AppInit_DLLs ») — Microsoft les déconseille (« même légitimes, elles peuvent provoquer des blocages et des problèmes de performance ») et les désactive quand le démarrage sécurisé est actif (depuis Windows 8) ;
 - détournement du lancement d'un programme (« Image File Execution Options », valeur « Debugger »).
 Exception légitime connue : des outils qui remplacent volontairement le Gestionnaire des tâches. Formulation retenue : « configuration de démarrage inhabituelle », **jamais** « virus ».
+
+**Lot D — réglages de démarrage oubliés après un dépannage (msconfig)** — idée discutée le 25/11/2026 (question de l'auteur : que tirer de dxdiag et de msconfig ?), retenue par l'auteur le 06/12/2026 (« je suis d'accord avec les deux points et toutes les remarques que tu as faites »). msconfig ne fait rien lui-même : il modifie la configuration de démarrage de Windows (BCD) et la liste des services lancés. Une case cochée pour dépanner, jamais décochée, laisse le poste bridé sans que personne sache pourquoi. À relever, avec la réparation en une phrase :
+- **démarrage sécurisé** resté actif (`safeboot`) — le poste redémarre toujours en mode sans échec ;
+- **nombre de processeurs** limité (`numproc`) — poste anormalement lent ;
+- **mémoire maximale** limitée (`truncatememory` / `removememory`) — moins de mémoire utilisable qu'installée ;
+- **vidéo de base, journal de démarrage, pas d'écran de démarrage, débogage** (`basevideo`, `bootlog`, `quietboot`, `debug`) — démarrage ou affichage dégradés ;
+- **démarrage sélectif ou diagnostic** jamais annulé (le « clean boot » de Microsoft, qui dit lui-même de revenir ensuite au démarrage normal) — antivirus, impression ou logiciels qui ne démarrent plus.
+Intérêt : presque aucune fausse alerte (sur un poste d'établissement, aucun de ces réglages n'a de raison d'être actif) ; une cause de lenteur ou de panne que les journaux de Windows ne montrent pas. Même règle que le lot C : constater et dire comment revenir en arrière (« msconfig › Démarrage › décocher », « msconfig › Général › Démarrage normal »), **jamais** modifier soi-même.
+- **Droits** : FaultTracePC demande déjà les droits d'administrateur (`requestedExecutionLevel level="requireAdministrator"` dans les deux `app.manifest`, remarque de l'auteur le 06/12/2026) — la lecture de la configuration de démarrage (`bcdedit /enum` ou le fournisseur WMI de Microsoft) ne devrait donc pas poser de problème de droits ; reste à le constater sur un poste.
+- **À mesurer avant d'écrire** : l'endroit exact où msconfig enregistre le démarrage sélectif (non vérifié) ; la sortie réelle de `bcdedit /enum` sur un poste propre et sur un poste réglé exprès, pour connaître les valeurs d'origine.
+- **Écarté le même jour : dxdiag** — FaultTracePC lit déjà la carte graphique, la version et la date de son pilote (`SystemInfoCollector`, Win32_VideoController) ; dxdiag n'apporterait que ses « Notes » par onglet, le modèle de pilote (WDDM) et les pilotes audio, pour un outil lent dont le rapport est fait pour être lu par un humain.
+Sources : [BCDEdit /set — Microsoft Learn](https://learn.microsoft.com/en-gb/windows-hardware/drivers/devtest/bcdedit--set) ; [BCD Boot Options Reference — Microsoft Learn](https://learn.microsoft.com/en-ca/windows-hardware/drivers/devtest/bcd-boot-options-reference) ; [Boot Parameters to Manipulate Memory — Microsoft Learn](https://learn.microsoft.com/en-sg/WINDOWS-HARDWARE/DRIVERS/devtest/boot-parameters-to-manipulate-memory) ; [Mapping boot options to elements (fournisseur WMI) — Microsoft Learn](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/bcd/mapping-boot-options-to-elements) ; [How to perform a clean boot in Windows — Microsoft Support](https://support.microsoft.com/help/929135) ; [dxdiag — Computer Hope](https://computerhope.com/jargon/d/dxdiag.htm).
 
 **Noté, non retenu à ce stade** : afficher l'éditeur qui a signé les pilotes tiers (sur Windows 64 bits, les pilotes sont presque tous signés : peu révélateur).
 
