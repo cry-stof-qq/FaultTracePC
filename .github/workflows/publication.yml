@@ -41,6 +41,14 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # Point 117 : dire dans le journal quel SDK et quel runtime ont été installés.
+      # Sans cette ligne, on n'a pas pu savoir pourquoi la 1.13.0 a embarqué .NET
+      # 10.0.15 au lieu de 10.0.16 (constaté le 10/12/2026).
+      - name: Afficher le .NET installé
+        run: |
+          dotnet --list-sdks
+          dotnet --list-runtimes
+
       - name: Déterminer la version
         id: v
         shell: pwsh
@@ -79,6 +87,13 @@ jobs:
       - name: Publier les exécutables et l'archive portable
         shell: pwsh
         run: ./build/publish.ps1 -Zip -Version '${{ steps.v.outputs.version }}'
+
+      # Point 117 — GARDE-FOU ajouté après la 1.13.0 : elle a été publiée avec le
+      # .NET 10.0.15 alors qu'elle devait apporter le 10.0.16. Si le .NET embarqué
+      # est plus ancien que build/dotnet-embarque-minimum.txt, rien n'est publié.
+      - name: Vérifier le .NET embarqué
+        shell: pwsh
+        run: ./build/Verifier-DotNetEmbarque.ps1
 
       - name: Construire le MSI
         shell: pwsh

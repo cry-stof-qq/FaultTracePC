@@ -45,6 +45,12 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # Point 117 : quel SDK et quel runtime ont été installés (voir publication.yml).
+      - name: Afficher le .NET installé
+        run: |
+          dotnet --list-sdks
+          dotnet --list-runtimes
+
       # Le script installe lui-même l'outil WiX et son extension s'ils manquent, et
       # ajoute le dossier des outils globaux au PATH du processus courant. Rien à
       # préparer ici : on vérifie justement que ce script fonctionne sur une machine
@@ -52,6 +58,12 @@ jobs:
       - name: Construire le MSI
         shell: pwsh
         run: ./installer/build-msi.ps1 -Version '0.0.0'
+
+      # Point 117 : le même garde-fou que la publication, pour le voir échouer AVANT
+      # de poser un tag plutôt qu'après.
+      - name: Vérifier le .NET embarqué
+        shell: pwsh
+        run: ./build/Verifier-DotNetEmbarque.ps1
 
       # Conservé quelques jours seulement : ce MSI n'est pas destiné à être
       # distribué, il sert à prouver que la construction aboutit. Les vrais paquets
