@@ -73,6 +73,28 @@ public static class ParkComparator
     /// <summary>Âge à partir duquel un pilote mérite d'être signalé quand il est partagé.</summary>
     private static readonly TimeSpan OldDriver = TimeSpan.FromDays(4 * 365);
 
+    /// <summary>
+    /// L'écran bleu a-t-il eu lieu PENDANT la période analysée par ce poste ? Même
+    /// limite que le rapport du poste (<c>RulesEngine.DebutDePeriode</c>, point 105).
+    /// Un résumé sans période connue (0) est traité comme avant : tout compte.
+    /// </summary>
+    internal static bool DansLaPeriode(ScanHistory.ScanSummary s, ScanHistory.BsodBrief b) =>
+        s.ScanPeriodDays <= 0 || b.Time >= s.GeneratedAt.AddDays(-s.ScanPeriodDays);
+
+    /// <summary>« Dernier sur chaque poste : A le 06/02/2026, B le 04/05/2026. »</summary>
+    private static string DernieresDates(IEnumerable<(string Name, DateTime Time)> occurrences)
+    {
+        var parPoste = occurrences.GroupBy(x => x.Name).OrderBy(x => x.Key)
+            .Select(x => Lang.T($"{x.Key} le {Lang.Date(x.Max(y => y.Time))}", $"{x.Key} on {Lang.Date(x.Max(y => y.Time))}"));
+        return Lang.T("Dernier sur chaque poste : ", "Last on each machine: ") + string.Join(", ", parPoste) + ". ";
+    }
+
+    private static string PhraseAncien(int recents) => recents == 0
+        ? Lang.T("Tous antérieurs à la période analysée de chaque poste : rappelés ici, ils ne désignent pas une cause actuelle.",
+                 "All older than each machine's analysed period: shown here, they do not point to a current cause.")
+        : Lang.T("Un seul de ces postes l'a eu pendant sa période analysée : le rapprochement est trop faible pour conclure à une cause commune.",
+                 "Only one of these machines had it during its analysed period: the link is too weak to conclude to a shared cause.");
+
     public static ParkAnalysis Analyze(IReadOnlyList<MachineSummary> machines, DateTime? now = null)
     {
         var today = now ?? DateTime.Now;
@@ -169,50 +191,99 @@ public static class ParkComparator
         // ---------------------------------------------------------------
         // 3. Même code d'arrêt sur plusieurs postes
         // ---------------------------------------------------------------
+        // CONSTATÉ le 10/12/2026 au rapport du parc : carte CRITIQUE « le même écran
+        // bleu frappe 2 postes » pour deux écrans bleus de février et mai, que le
+        // rapport de chaque poste disait lui-même « antérieurs à la période analysée :
+        // rappelés ici, ils ne décident pas du verdict » (point 105) — le pilote mis
+        // en cause avait été changé depuis. Le comparateur ne regardait pas les dates.
+        // Désormais : CRITIQUE seulement si au moins deux postes l'ont eu PENDANT leur
+        // période analysée ; sinon, une simple INFORMATION qui dit les dates.
         var byCode = machines
-            .SelectMany(m => m.Summary.Bsods.Where(b => b.Code is not null).Select(b => (m.Name, b.Code!.Value)))
-            .GroupBy(x => x.Value)
+            .SelectMany(m => m.Summary.Bsods.Where(b => b.Code is not null)
+                .Select(b => (m.Name, Code: b.Code!.Value, b.Time, Recent: DansLaPeriode(m.Summary, b))))
+            .GroupBy(x => x.Code)
             .Where(g => g.Select(x => x.Name).Distinct().Count() >= 2);
 
         foreach (var g in byCode)
         {
             var names = g.Select(x => x.Name).Distinct().OrderBy(x => x).ToList();
-            a.Correlations.Add(new Correlation
+            var recents = g.Where(x => x.Recent).Select(x => x.Name).Distinct().Count();
+            if (recents >= 2)
             {
-                Kind = "commun",
-                Severity = "crit",
-                Title = Lang.T($"Le même écran bleu frappe {names.Count} postes : {BugCheckCatalog.NameOf(g.Key)}", $"The same blue screen hits {names.Count} machines: {BugCheckCatalog.NameOf(g.Key)}"),
-                Details = Lang.T($"Code 0x{g.Key:X8}, observé sur {names.Count} machines distinctes. ", $"Code 0x{g.Key:X8}, seen on {names.Count} distinct machines. ")
-                        + Lang.T("Un code d'arrêt identique sur plusieurs postes désigne une cause partagée — pilote déployé en masse, mise à jour commune, ou modèle de matériel identique — et non un incident isolé.",
-                                 "An identical stop code on several machines points to a shared cause — a mass-deployed driver, a common update, or the same hardware model — not an isolated incident."),
-                Action = Lang.T("Comparer les rapports de ces postes pour isoler ce qu'ils ont en commun et que les autres n'ont pas : ", "Compare these machines' reports to isolate what they share and the others do not: ")
-                       + Lang.T("même pilote, même mise à jour récente, même modèle de machine.", "same driver, same recent update, same machine model."),
-                Machines = names,
-            });
+                a.Correlations.Add(new Correlation
+                {
+                    Kind = "commun",
+                    Severity = "crit",
+                    Title = Lang.T($"Le même écran bleu frappe {names.Count} postes : {BugCheckCatalog.NameOf(g.Key)}", $"The same blue screen hits {names.Count} machines: {BugCheckCatalog.NameOf(g.Key)}"),
+                    Details = Lang.T($"Code 0x{g.Key:X8}, observé sur {names.Count} machines distinctes. ", $"Code 0x{g.Key:X8}, seen on {names.Count} distinct machines. ")
+                            + Lang.T("Un code d'arrêt identique sur plusieurs postes désigne une cause partagée — pilote déployé en masse, mise à jour commune, ou modèle de matériel identique — et non un incident isolé.",
+                                     "An identical stop code on several machines points to a shared cause — a mass-deployed driver, a common update, or the same hardware model — not an isolated incident."),
+                    Action = Lang.T("Comparer les rapports de ces postes pour isoler ce qu'ils ont en commun et que les autres n'ont pas : ", "Compare these machines' reports to isolate what they share and the others do not: ")
+                           + Lang.T("même pilote, même mise à jour récente, même modèle de machine.", "same driver, same recent update, same machine model."),
+                    Machines = names,
+                });
+            }
+            else
+            {
+                a.Correlations.Add(new Correlation
+                {
+                    Kind = "commun",
+                    Severity = "info",
+                    Title = Lang.T($"Un même écran bleu ancien sur {names.Count} postes : {BugCheckCatalog.NameOf(g.Key)}", $"The same old blue screen on {names.Count} machines: {BugCheckCatalog.NameOf(g.Key)}"),
+                    Details = Lang.T($"Code 0x{g.Key:X8}. ", $"Code 0x{g.Key:X8}. ")
+                            + DernieresDates(g.Select(x => (x.Name, x.Time)))
+                            + PhraseAncien(recents),
+                    Action = Lang.T("Rien à faire tant que cet écran bleu ne revient pas. S'il revient, comparer les rapports de ces postes.",
+                                    "Nothing to do as long as this blue screen does not come back. If it does, compare these machines' reports."),
+                    Machines = names,
+                });
+            }
         }
 
         // ---------------------------------------------------------------
         // 4. Même pilote incriminé sur plusieurs postes
         // ---------------------------------------------------------------
+        // Même règle que le point 3 (10/12/2026) : critique seulement sur des
+        // écrans bleus de la période analysée d'au moins deux postes.
         var bySuspect = machines
-            .SelectMany(m => m.Summary.Bsods.Where(b => !string.IsNullOrEmpty(b.Driver)).Select(b => (m.Name, Driver: b.Driver!)))
+            .SelectMany(m => m.Summary.Bsods.Where(b => !string.IsNullOrEmpty(b.Driver))
+                .Select(b => (m.Name, Driver: b.Driver!, b.Time, Recent: DansLaPeriode(m.Summary, b))))
             .GroupBy(x => x.Driver, StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Select(x => x.Name).Distinct().Count() >= 2);
 
         foreach (var g in bySuspect)
         {
             var names = g.Select(x => x.Name).Distinct().OrderBy(x => x).ToList();
+            var recents = g.Where(x => x.Recent).Select(x => x.Name).Distinct().Count();
             var kb = DriverKnowledgeBase.Lookup(g.Key);
-            a.Correlations.Add(new Correlation
+            if (recents >= 2)
             {
-                Kind = "commun",
-                Severity = "crit",
-                Title = Lang.T($"Le pilote {g.Key} est mis en cause sur {names.Count} postes", $"Driver {g.Key} is implicated on {names.Count} machines"),
-                Details = (kb is not null ? $"{kb.Owner} — {kb.Context} " : "")
-                        + Lang.T("L'analyse symbolique le désigne sur plusieurs machines : ce n'est plus une coïncidence.", "Symbolic analysis names it on several machines: this is no longer a coincidence."),
-                Action = kb?.Fix ?? Lang.T("Mettre ce pilote à jour sur l'ensemble du parc, ou retirer le logiciel qui l'installe.", "Update this driver across the whole fleet, or remove the software that installs it."),
-                Machines = names,
-            });
+                a.Correlations.Add(new Correlation
+                {
+                    Kind = "commun",
+                    Severity = "crit",
+                    Title = Lang.T($"Le pilote {g.Key} est mis en cause sur {names.Count} postes", $"Driver {g.Key} is implicated on {names.Count} machines"),
+                    Details = (kb is not null ? $"{kb.Owner} — {kb.Context} " : "")
+                            + Lang.T("L'analyse symbolique le désigne sur plusieurs machines : ce n'est plus une coïncidence.", "Symbolic analysis names it on several machines: this is no longer a coincidence."),
+                    Action = kb?.Fix ?? Lang.T("Mettre ce pilote à jour sur l'ensemble du parc, ou retirer le logiciel qui l'installe.", "Update this driver across the whole fleet, or remove the software that installs it."),
+                    Machines = names,
+                });
+            }
+            else
+            {
+                a.Correlations.Add(new Correlation
+                {
+                    Kind = "commun",
+                    Severity = "info",
+                    Title = Lang.T($"Le pilote {g.Key} a été mis en cause autrefois sur {names.Count} postes", $"Driver {g.Key} was implicated in the past on {names.Count} machines"),
+                    Details = (kb is not null ? $"{kb.Owner} — {kb.Context} " : "")
+                            + DernieresDates(g.Select(x => (x.Name, x.Time)))
+                            + PhraseAncien(recents),
+                    Action = Lang.T("Vérifier que ce pilote a été mis à jour depuis ; rien d'autre à faire tant que ces écrans bleus ne reviennent pas.",
+                                    "Check that this driver has been updated since; nothing else to do as long as these blue screens do not come back."),
+                    Machines = names,
+                });
+            }
         }
 
         // ---------------------------------------------------------------
