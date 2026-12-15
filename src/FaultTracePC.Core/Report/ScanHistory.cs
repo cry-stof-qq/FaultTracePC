@@ -162,7 +162,9 @@ public static class ScanHistory
                 TemperatureC = d.TemperatureC, WearPercent = d.WearPercent, ReadErrorsTotal = d.ReadErrorsTotal,
                 BadSectors = d.Smart?.BadSectors, CrcErrors = d.Smart?.UdmaCrcErrors,
             }).ToList(),
-            DiskErrorEvents = r.Events.Count(e => e.Category == EventCategory.DiskError),
+            // Point 135 : sans les messages de volmgr sur l'ÉCRITURE du vidage de plantage
+            // (45, 46, 49, 161, 162), que le rapport lui-même dit « pas des erreurs de disque ».
+            DiskErrorEvents = r.Events.Count(e => e.Category == EventCategory.DiskError && !Analysis.RulesEngine.EstEcritureVidage(e)),
             WheaEvents = r.Events.Count(e => e.Category == EventCategory.Whea),
             // Point 113 : un plantage .NET laisse deux événements ; il n'en compte qu'un.
             AppCrashEvents = FaultTracePC.Core.Analysis.RulesEngine.SansDoublonsDotNet(
@@ -551,7 +553,11 @@ public static class ScanHistory
         }
 
         // Événements disque/WHEA apparus depuis le scan précédent.
-        c.NewDiskErrorEvents = r.Events.Count(e => e.Category == EventCategory.DiskError && e.TimeLocal > prev.GeneratedAt);
+        // POINT 135 — constaté le 14/12/2026 : « 1 nouvelle erreur disque » pour un seul
+        // événement volmgr 161 (le vidage de plantage n'a pas pu être écrit), alors que
+        // la carte juste en dessous dit « CE NE SONT PAS DES ERREURS DE DISQUE ». Même
+        // exclusion que les conclusions du rapport.
+        c.NewDiskErrorEvents = r.Events.Count(e => e.Category == EventCategory.DiskError && !Analysis.RulesEngine.EstEcritureVidage(e) && e.TimeLocal > prev.GeneratedAt);
         c.NewWheaEvents = r.Events.Count(e => e.Category == EventCategory.Whea && e.TimeLocal > prev.GeneratedAt);
 
         // Ces deux compteurs étaient déjà affichés, mais n'entraient pas dans la

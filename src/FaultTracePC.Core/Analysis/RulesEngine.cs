@@ -1420,7 +1420,8 @@ public sealed class RulesEngine
     /// </summary>
     private static readonly int[] IdsEcritureVidage = { 45, 46, 49, 161, 162 };
 
-    private static bool EstEcritureVidage(WinEvent e) =>
+    /// <remarks>Interne : le résumé d'analyse et la partie « Évolution » l'utilisent aussi (point 135).</remarks>
+    internal static bool EstEcritureVidage(WinEvent e) =>
         e.Provider.Equals("volmgr", StringComparison.OrdinalIgnoreCase)
         && IdsEcritureVidage.Contains(e.EventId);
 
