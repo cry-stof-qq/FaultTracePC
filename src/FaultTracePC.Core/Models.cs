@@ -755,6 +755,14 @@ public sealed class BsodIncident
     public string? DumpPath { get; set; }
     public string? SuspectDriver { get; set; }
     public List<string> Sources { get; set; } = new(); // "Minidump", "Événement 1001"…
+    /// <summary>
+    /// POINT 136, lot B — pour un écran bleu connu SEULEMENT par le Kernel-Power 41 du
+    /// redémarrage suivant : le dernier signe de vie du poste avant ce redémarrage, quand il
+    /// précède le démarrage d'au moins <c>RulesEngine.EcartSigneDeVie</c>. L'écran bleu s'est
+    /// produit entre ce moment et <see cref="TimeLocal"/> (l'heure du redémarrage, qui reste
+    /// celle qui compte pour la période analysée). Null dans tous les autres cas.
+    /// </summary>
+    public DateTime? DernierSigneDeVie { get; set; }
 }
 
 public sealed class ReliabilityRecord

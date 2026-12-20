@@ -208,6 +208,7 @@ public sealed class RulesEngine
         // Le code est écrit en DÉCIMAL dans le XML de l'événement, contrairement au
         // 1001 qui le donne en hexadécimal. Le confondre ferait nommer n'importe quoi.
         var sourceKernelPower = Lang.T("Événement Kernel-Power 41", "Kernel-Power event 41");
+        var periodes = ArretsEtDemarrages.Periodes(r.ArretsEtDemarrages); // point 136, lot B
         foreach (var e in r.Events.Where(e => e.Category == EventCategory.PowerLoss))
         {
             if (!uint.TryParse(e.Extracted.GetValueOrDefault("BugcheckCode"), out var codeKp) || codeKp == 0) continue;
@@ -229,6 +230,7 @@ public sealed class RulesEngine
                 BugCheckCode = codeKp,
                 BugCheckName = BugCheckCatalog.NameOf(codeKp),
                 Sources = { sourceKernelPower },
+                DernierSigneDeVie = SigneDeVieAvant(periodes, e.TimeLocal),
             });
         }
 
@@ -280,9 +282,35 @@ public sealed class RulesEngine
             foreach (var s in i.Sources.Where(s => !dup.Sources.Contains(s))) dup.Sources.Add(s);
             dup.SuspectDriver ??= i.SuspectDriver;
             dup.DumpPath ??= i.DumpPath;
+            dup.DernierSigneDeVie ??= i.DernierSigneDeVie;
         }
+        // Un fichier de vidage date le plantage lui-même (heure écrite dans son en-tête) : le signe
+        // de vie n'a plus lieu d'être. L'événement 1001, lui, est écrit au redémarrage comme le 41.
+        foreach (var i in deduped.Where(i => i.Sources.Contains("Minidump") || i.Sources.Contains("MEMORY.DMP"))) i.DernierSigneDeVie = null;
         return deduped;
     }
+
+    /// <summary>
+    /// POINT 136, lot B — en dessous de cet écart entre le dernier signe de vie et le
+    /// redémarrage, l'heure du redémarrage suffit à dater l'écran bleu : rien n'est ajouté.
+    /// </summary>
+    internal static readonly TimeSpan EcartSigneDeVie = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// POINT 136, lot B — le dernier signe de vie avant le redémarrage INATTENDU auquel
+    /// appartient un Kernel-Power 41 écrit à <paramref name="quand"/> (dans les 5 minutes qui
+    /// suivent le démarrage), s'il précède ce démarrage d'au moins <see cref="EcartSigneDeVie"/>.
+    /// Le Kernel-Power 41 est écrit AU DÉMARRAGE SUIVANT : constaté le 15/12/2026 sur un
+    /// portable resté éteint 38 jours, dont la carte datait l'écran bleu du 14/12 alors qu'il
+    /// s'était produit à la fin de la session du 06/11.
+    /// </summary>
+    internal static DateTime? SigneDeVieAvant(IEnumerable<PeriodeEteinte> periodes, DateTime quand) =>
+        periodes.Where(p => p.FinDeSession == FinDeSession.Inattendue && p.Debut is not null
+                            && quand >= p.Fin && quand - p.Fin <= TimeSpan.FromMinutes(5)
+                            && p.Fin - p.Debut!.Value >= EcartSigneDeVie)
+                .OrderByDescending(p => p.Fin)
+                .Select(p => p.Debut)
+                .FirstOrDefault();
 
     private static uint? ParseHex(string? s)
     {
@@ -309,6 +337,11 @@ public sealed class RulesEngine
             var drivers = group.Where(b => b.SuspectDriver is not null).Select(b => b.SuspectDriver!).Distinct().ToList();
 
             var details = Lang.T($"{n} occurrence(s) de l'écran bleu {BugCheckCatalog.NameOf(group.Key)} (0x{group.Key:X8}), dernière le {last:dd/MM/yyyy HH:mm}.", $"{n} occurrence(s) of the {BugCheckCatalog.NameOf(group.Key)} blue screen (0x{group.Key:X8}), last one on {last:yyyy-MM-dd HH:mm}.");
+            // Point 136, lot B : la dernière occurrence n'est connue que par le redémarrage qui a suivi.
+            if (group.OrderByDescending(b => b.TimeLocal).First().DernierSigneDeVie is { } signe)
+                details += Lang.T(
+                    $" Cet écran bleu n'est connu que par le redémarrage qui a suivi : il s'est produit après le dernier signe de vie du poste, le {Lang.DateMinute(signe)}, et Windows ne l'a signalé qu'au démarrage du {Lang.DateMinute(last)}.",
+                    $" This blue screen is known only from the restart that followed: it happened after the computer's last sign of life, on {Lang.DateMinute(signe)}, and Windows reported it only at the startup of {Lang.DateMinute(last)}.");
             if (entry is not null) details += " " + entry.Description;
             if (drivers.Count > 0) details += Lang.T($" Pilote suspect : {string.Join(", ", drivers)}.", $" Suspect driver: {string.Join(", ", drivers)}.");
             if (last < DebutDePeriode(r)) details += PhraseHorsPeriode(r);
