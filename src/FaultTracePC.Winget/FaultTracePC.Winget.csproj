@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    POINT 15, ÉTAPE 1-a (go de l'auteur le 20/12/2026) — winget SANS PowerShell, sous SYSTEM.
+
+    Ce projet appelle l'interface de programmation de winget (Microsoft.Management.Deployment)
+    DANS SON PROPRE PROCESSUS, comme le module PowerShell de Microsoft le fait sous PowerShell 7.
+    C'est la voie B, choisie par l'auteur le 20/12/2026 : la ligne de commande winget n'est pas
+    prise en charge sous le compte système, le module PowerShell y exige PowerShell 7, et
+    PowerShell 7.7 n'existe plus qu'en MSIX, que le compte système ne peut pas utiliser.
+    Prouvé par les essais 1-M2 et 1-M3 du 20/12/2026 (docs/FEUILLE_DE_ROUTE.md, point 15).
+
+    Ce lot ne fait que LIRE : il liste les logiciels et leurs mises à jour. Il n'est encore
+    appelé par rien (le service s'en servira au lot 1-b).
+
+    POURQUOI UN PROJET À PART : la projection embarquée pèse 2,5 Mo et les bibliothèques de
+    Microsoft 7,7 Mo (accepté par l'auteur le 20/12/2026) ; seul ce qui s'en sert les porte.
+
+    D'OÙ VIENNENT LES FICHIERS DE MICROSOFT
+    Du paquet NuGet officiel Microsoft.WindowsPackageManager.InProcCom (licence MIT), relevé le
+    20/12/2026 (lot 1-a0) : runtimes\win-x64\native contient WindowsPackageManager.dll (winget
+    lui-même), Microsoft.Management.Deployment.InProc.dll (la fabrique « dans le processus »)
+    et leurs .pdb (135 Mo — jamais copiés) ; lib\ contient le .winmd. Les fichiers sont
+    identiques, octet pour octet, à ceux du module 1.29.280 qui ont servi aux essais.
+    La fabrique est copiée sous le nom Microsoft.Management.Deployment.dll : c'est le nom que
+    C#/WinRT cherche à côté du programme quand une classe de winget n'est pas enregistrée dans
+    Windows (activation sans manifeste), et c'est sous ce nom qu'elle a fonctionné aux essais.
+    Le paquet ComInterop, lui, n'est PAS utilisé : sa fabrique est la variante HORS processus
+    (essai 1-M2 : arrêt brutal sous SYSTEM).
+
+    x64 SEULEMENT, comme le reste de FaultTracePC.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyTitle>FaultTracePC Winget</AssemblyTitle>
+    <Description>Lecture des logiciels et de leurs mises à jour par l'interface de winget, dans le processus</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Projection C#/WinRT EMBARQUÉE (essai 1-M3) : pas de Microsoft.Windows.SDK.NET.dll (26 Mo). -->
+    <CsWinRTEmbedded>true</CsWinRTEmbedded>
+    <CsWinRTWindowsMetadata>10.0.26100.0</CsWinRTWindowsMetadata>
+    <!-- CS0436 : types en double avec WinRT.Runtime, sans effet ; CS8305 : types de Windows
+         « en évaluation » ; CS1591 : commentaires du code généré. Des milliers de lignes. -->
+    <NoWarn>$(NoWarn);CS0436;CS8305;CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- Les types à projeter (740), dans un fichier à part. -->
+  <Import Project="ProjectionWinget.props" />
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FaultTracePC.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Le générateur seulement : sa bibliothèque WinRT.Runtime.dll, en plus des sources
+         embarquées, rendait les appels ambigus (essai 1-M3, erreurs CS0121). -->
+    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" ExcludeAssets="compile;runtime" PrivateAssets="all" />
+    <!-- Les fichiers de winget : pris à la main ci-dessous, rien d'automatique (les .pdb). -->
+    <PackageReference Include="Microsoft.WindowsPackageManager.InProcCom" Version="1.29.280" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <WingetNatif>$(PkgMicrosoft_WindowsPackageManager_InProcCom)\runtimes\win-x64\native</WingetNatif>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CsWinRTInputs Include="$(PkgMicrosoft_WindowsPackageManager_InProcCom)\lib\Microsoft.Management.Deployment.winmd" />
+
+    <None Include="$(WingetNatif)\WindowsPackageManager.dll"
+          Link="WindowsPackageManager.dll"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(WingetNatif)\Microsoft.Management.Deployment.InProc.dll"
+          Link="Microsoft.Management.Deployment.dll"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>

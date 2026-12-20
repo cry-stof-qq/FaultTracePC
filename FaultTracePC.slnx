@@ -4,6 +4,7 @@
     <Project Path="src/FaultTracePC.Cli/FaultTracePC.Cli.csproj" />
     <Project Path="src/FaultTracePC.Core/FaultTracePC.Core.csproj" />
     <Project Path="src/FaultTracePC.Monitor/FaultTracePC.Monitor.csproj" />
+    <Project Path="src/FaultTracePC.Winget/FaultTracePC.Winget.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FaultTracePC.Tests/FaultTracePC.Tests.csproj" />
