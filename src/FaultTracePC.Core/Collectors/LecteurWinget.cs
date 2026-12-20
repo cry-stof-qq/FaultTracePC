@@ -68,7 +68,16 @@ public sealed record LectureWinget(
     IReadOnlyList<MiseAJourWinget> MisesAJour,
     int LignesIllisibles,
     int? NombreAnnonce,
-    int EnTetesRefuses);
+    int EnTetesRefuses)
+{
+    /// <summary>
+    /// POINT 137 — le nombre de logiciels que winget n'a PAS listés parce que leur version
+    /// installée ne peut pas être déterminée (« 2 package(s) a(ont) des numéros de version
+    /// qui ne peuvent pas être déterminés. Utilisez --include-unknown… », capture du
+    /// 20/12/2026). <c>null</c> si winget n'en dit rien.
+    /// </summary>
+    public int? VersionsIndeterminees { get; init; }
+}
 
 /// <summary>
 /// POINT 15, LOT 1a de la 1.10.0 (plan validé par l'auteur le 26/10/2026).
@@ -132,6 +141,12 @@ public static class LecteurWinget
 
     private static readonly Regex NombreEnDebut = new(@"^(\d+)\s", RegexOptions.Compiled);
 
+    /// <summary>
+    /// L'option « --include-unknown » n'est pas traduite par winget : c'est elle qui
+    /// reconnaît la phrase sur les versions indéterminées, quelle que soit la langue.
+    /// </summary>
+    internal const string OptionVersionsInconnues = "--include-unknown";
+
     public static LectureWinget Lire(string? sortie)
     {
         var lignes = Lignes(sortie);
@@ -172,7 +187,10 @@ public static class LecteurWinget
         var etat = tableau > 0 ? EtatLectureWinget.Lu
                  : refuses > 0 ? EtatLectureWinget.EnTeteInattendu
                  : EtatLectureWinget.AucunTableau;
-        return new LectureWinget(etat, misesAJour, illisibles, annonce, refuses);
+        return new LectureWinget(etat, misesAJour, illisibles, annonce, refuses)
+        {
+            VersionsIndeterminees = VersionsIndetermineesDans(lignes),
+        };
     }
 
     /// <summary>
@@ -261,6 +279,23 @@ public static class LecteurWinget
             Tableau: tableau,
             NomCoupe: nom.EndsWith(PointsDeSuspension),
             VersionCoupee: installee.EndsWith(PointsDeSuspension) || disponible.EndsWith(PointsDeSuspension));
+    }
+
+    /// <summary>
+    /// POINT 137 — le nombre qui commence la phrase de winget sur les versions
+    /// indéterminées : une ligne qui commence par un nombre et cite « --include-unknown ».
+    /// Cherchée dans toute la sortie : rien ne garantit qu'elle suit toujours un tableau.
+    /// </summary>
+    internal static int? VersionsIndetermineesDans(List<string> lignes)
+    {
+        foreach (var brute in lignes)
+        {
+            var l = brute.Trim();
+            if (!l.Contains(OptionVersionsInconnues, StringComparison.Ordinal)) continue;
+            var m = NombreEnDebut.Match(l);
+            if (m.Success && int.TryParse(m.Groups[1].Value, out int n)) return n;
+        }
+        return null;
     }
 
     /// <summary>

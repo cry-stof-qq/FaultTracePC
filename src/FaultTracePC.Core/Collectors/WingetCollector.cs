@@ -81,6 +81,21 @@ public sealed record InterrogationWinget(
     public string? CodeHexadecimal => CodeDeSortie is int c ? $"0x{unchecked((uint)c):X8}" : null;
 }
 
+/// <summary>
+/// POINT 137 — l'interrogation « winget pin list » : les logiciels épinglés, que
+/// « winget upgrade » laisse de côté sans le dire. Mêmes états que les mises à jour ;
+/// <see cref="EtatWinget.RienDeSignale"/> garde la phrase de winget pour la citer.
+/// </summary>
+public sealed record InterrogationEpingles(
+    EtatWinget Etat,
+    int? CodeDeSortie,
+    string? Message,
+    LectureEpinglesWinget? Lecture)
+{
+    /// <summary>Le code au format où Microsoft documente les erreurs de winget.</summary>
+    public string? CodeHexadecimal => CodeDeSortie is int c ? $"0x{unchecked((uint)c):X8}" : null;
+}
+
 /// <summary>Un logiciel qui a une mise à jour, après réunion des deux étendues.</summary>
 /// <param name="Tableau">Plus petit numéro de tableau où il a été lu (voir <see cref="MiseAJourWinget.Tableau"/>).</param>
 public sealed record LogicielAMettreAJour(
@@ -109,6 +124,13 @@ public sealed record BilanWinget(
 
     /// <summary>Lignes de tableau qu'on n'a pas pu lire, toutes étendues confondues.</summary>
     public int LignesIllisibles => Interrogations.Sum(i => i.Lecture?.LignesIllisibles ?? 0);
+
+    /// <summary>
+    /// POINT 137 — la liste des épingles. <c>null</c> : pas demandée (rapport antérieur au
+    /// point 137). Ne change pas <see cref="Complet"/> : elle complète la liste des mises à
+    /// jour, elle n'en fait pas partie.
+    /// </summary>
+    public InterrogationEpingles? Epingles { get; init; }
 }
 
 /// <summary>
@@ -141,6 +163,27 @@ public static class WingetCollector
     /// <summary>Délai par interrogation (plan du lot 1, point 3).</summary>
     public static readonly TimeSpan Delai = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// POINT 137 — délai de « winget pin list », qui ne lit que la liste locale des épingles.
+    /// Il est en plus pris sur ce qui reste des deux minutes annoncées dans l'info-bulle de
+    /// la case (« Ajoute jusqu'à deux minutes à l'analyse ») : la promesse reste vraie.
+    /// </summary>
+    public static readonly TimeSpan DelaiEpingles = TimeSpan.FromSeconds(30);
+
+    /// <summary>En dessous de ce temps restant, la liste des épingles n'est pas demandée.</summary>
+    internal static readonly TimeSpan DelaiEpinglesMinimum = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Délai accordé à « winget pin list » après <paramref name="ecoule"/> passé sur les deux
+    /// interrogations ; <c>null</c> s'il ne reste pas assez de temps. Fonction pure : testée.
+    /// </summary>
+    internal static TimeSpan? DelaiRestantPourEpingles(TimeSpan ecoule)
+    {
+        var reste = Delai + Delai - ecoule;
+        if (reste > DelaiEpingles) reste = DelaiEpingles;
+        return reste >= DelaiEpinglesMinimum ? reste : null;
+    }
+
     /// <summary>Longueur au-delà de laquelle un message de winget est raccourci.</summary>
     internal const int LongueurMessageMax = 300;
 
@@ -160,16 +203,29 @@ public static class WingetCollector
     };
 
     /// <summary>
-    /// Interroge les deux étendues, l'une après l'autre (deux minutes au plus).
-    /// Ne lève pas : chaque échec devient un état, pour que le rapport puisse le dire.
+    /// POINT 137 — arguments de « winget pin list ». Lecture seule : « pin list » ne fait
+    /// que lister ; « pin add » et « pin remove » ne sont jamais passés. Fonction pure : testée.
+    /// </summary>
+    public static List<string> ArgumentsEpingles() => new()
+    {
+        "pin", "list",
+        "--disable-interactivity",
+    };
+
+    /// <summary>
+    /// Interroge les deux étendues, l'une après l'autre, puis la liste des épingles
+    /// (trois minutes au plus). Ne lève pas : chaque échec devient un état, pour que le
+    /// rapport puisse le dire.
     /// </summary>
     public static BilanWinget Collecter()
     {
         var etendues = new[] { EtendueWinget.Machine, EtendueWinget.Utilisateur };
 
         if (EstLeCompteSysteme())
-            return Bilan(etendues.Select(e => new InterrogationWinget(e, EtatWinget.NonVerifieSousSysteme, null, null, null)).ToList());
+            return Bilan(etendues.Select(e => new InterrogationWinget(e, EtatWinget.NonVerifieSousSysteme, null, null, null)).ToList())
+                   with { Epingles = new InterrogationEpingles(EtatWinget.NonVerifieSousSysteme, null, null, null) };
 
+        var chrono = Stopwatch.StartNew();
         var interrogations = new List<InterrogationWinget>();
         foreach (var etendue in etendues)
         {
@@ -181,7 +237,13 @@ public static class WingetCollector
             }
             interrogations.Add(Interroger(etendue));
         }
-        return Bilan(interrogations);
+
+        var epingles = interrogations[0].Etat == EtatWinget.WingetAbsent
+            ? new InterrogationEpingles(EtatWinget.WingetAbsent, null, interrogations[0].Message, null)
+            : DelaiRestantPourEpingles(chrono.Elapsed) is { } delai
+                ? InterrogerEpingles(delai)
+                : new InterrogationEpingles(EtatWinget.DelaiDepasse, null, null, null);
+        return Bilan(interrogations) with { Epingles = epingles };
     }
 
     /// <summary>Construit le bilan à partir d'interrogations déjà faites. Fonction pure : testée.</summary>
@@ -207,6 +269,25 @@ public static class WingetCollector
 
         // Le message ne sert qu'à expliquer : inutile quand le tableau a été lu.
         return new InterrogationWinget(etendue, etat, codeDeSortie, etat == EtatWinget.Lu ? null : message, lecture);
+    }
+
+    /// <summary>
+    /// POINT 137 — donne un état à ce que « winget pin list » a rendu. Fonction pure :
+    /// testée sur la capture réelle du 20/12/2026 (code 0, tableau lu).
+    /// </summary>
+    public static InterrogationEpingles InterpreterEpingles(int codeDeSortie, string? sortie, string? erreurs = null)
+    {
+        var lecture = LecteurEpinglesWinget.Lire(sortie);
+        var message = PremiereLigne(sortie) ?? PremiereLigne(erreurs);
+
+        var etat = codeDeSortie != 0 ? EtatWinget.Echec
+                 : lecture.Etat switch
+                 {
+                     EtatLectureWinget.Lu => EtatWinget.Lu,
+                     EtatLectureWinget.EnTeteInattendu => EtatWinget.TableauIllisible,
+                     _ => EtatWinget.RienDeSignale,
+                 };
+        return new InterrogationEpingles(etat, codeDeSortie, etat == EtatWinget.Lu ? null : message, lecture);
     }
 
     /// <summary>
@@ -286,7 +367,25 @@ public static class WingetCollector
     /// sur la sortie redirigée le 26/10/2026 ; lue autrement, « Sous-système » serait
     /// abîmé. Sorties lues en parallèle, pour que rien ne bloque.
     /// </summary>
-    private static InterrogationWinget Interroger(EtendueWinget etendue)
+    private static InterrogationWinget Interroger(EtendueWinget etendue) =>
+        Lancer(Arguments(etendue), Delai,
+               (code, sortie, erreurs) => Interpreter(etendue, code, sortie, erreurs),
+               (etat, message) => new InterrogationWinget(etendue, etat, null, message, null));
+
+    /// <summary>POINT 137 — « winget pin list », lancé comme les deux interrogations.</summary>
+    private static InterrogationEpingles InterrogerEpingles(TimeSpan delai) =>
+        Lancer(ArgumentsEpingles(), delai,
+               (code, sortie, erreurs) => InterpreterEpingles(code, sortie, erreurs),
+               (etat, message) => new InterrogationEpingles(etat, null, message, null));
+
+    /// <summary>
+    /// Lance winget avec ces arguments ; <paramref name="interpreter"/> reçoit le code et
+    /// les sorties, <paramref name="sansReponse"/> fabrique le résultat quand winget n'a pas
+    /// rendu de code (absent, délai dépassé, exception).
+    /// </summary>
+    private static T Lancer<T>(List<string> arguments, TimeSpan delai,
+                               Func<int, string?, string?, T> interpreter,
+                               Func<EtatWinget, string?, T> sansReponse)
     {
         try
         {
@@ -300,31 +399,31 @@ public static class WingetCollector
                 StandardOutputEncoding = utf8,
                 StandardErrorEncoding = utf8,
             };
-            foreach (var a in Arguments(etendue)) psi.ArgumentList.Add(a);
+            foreach (var a in arguments) psi.ArgumentList.Add(a);
 
             using var p = Process.Start(psi);
             if (p is null)
-                return new InterrogationWinget(etendue, EtatWinget.WingetAbsent, null, null, null);
+                return sansReponse(EtatWinget.WingetAbsent, null);
 
             var sortie = p.StandardOutput.ReadToEndAsync();
             var erreurs = p.StandardError.ReadToEndAsync();
-            if (!p.WaitForExit(Delai))
+            if (!p.WaitForExit(delai))
             {
                 try { p.Kill(entireProcessTree: true); } catch { /* déjà terminé */ }
-                return new InterrogationWinget(etendue, EtatWinget.DelaiDepasse, null, null, null);
+                return sansReponse(EtatWinget.DelaiDepasse, null);
             }
             p.WaitForExit(); // termine la lecture des sorties redirigées
-            return Interpreter(etendue, p.ExitCode, sortie.Result, erreurs.Result);
+            return interpreter(p.ExitCode, sortie.Result, erreurs.Result);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 2 || ex.NativeErrorCode == 3)
         {
             // 2 = fichier introuvable, 3 = chemin introuvable : winget n'est pas là
             // pour ce compte (absent, ou application non enregistrée pour lui).
-            return new InterrogationWinget(etendue, EtatWinget.WingetAbsent, null, ErrorLog.Describe(ex), null);
+            return sansReponse(EtatWinget.WingetAbsent, ErrorLog.Describe(ex));
         }
         catch (Exception ex)
         {
-            return new InterrogationWinget(etendue, EtatWinget.Echec, null, ErrorLog.Describe(ex), null);
+            return sansReponse(EtatWinget.Echec, ErrorLog.Describe(ex));
         }
     }
 }
