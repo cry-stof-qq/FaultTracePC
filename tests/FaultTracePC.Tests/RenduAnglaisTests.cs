@@ -122,10 +122,10 @@ public class RenduAnglaisTests
             new InterrogationWinget(EtendueWinget.Machine, EtatWinget.Lu, 0, null,
                 new LectureWinget(EtatLectureWinget.Lu,
                     new[] { new MiseAJourWinget("7-Zip", "7zip.7zip", "24.08", "25.01", "winget", 0, false, false) },
-                    0, 1, 0)),
+                    0, 1, 0) { VersionsIndeterminees = 2 }),
             new InterrogationWinget(EtendueWinget.Utilisateur, EtatWinget.Echec, unchecked((int)0x8A15000F),
                 "Failed when searching source: winget", null),
-        });
+        }) with { Epingles = WingetCollector.InterpreterEpingles(0, LecteurEpinglesWingetTests.CaptureReelle) }; // point 137
 
         new RulesEngine().Analyze(r);
         return r;

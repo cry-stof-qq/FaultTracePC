@@ -127,6 +127,49 @@ public static class MisesAJourLogiciels
                       $"winget announces {annonce} {NomEtendue(i.Etendue)}, {lues} were read");
     }
 
+    /// <summary>
+    /// POINT 137 — ce que winget dit des logiciels dont il ne peut pas déterminer la version
+    /// installée, pour une recherche. <c>null</c> s'il n'en dit rien. winget ne les liste pas
+    /// (FaultTracePC ne passe pas « --include-unknown », choix du lot 1b) : le rapport le dit.
+    /// </summary>
+    public static string? PhraseVersionsIndeterminees(InterrogationWinget i) =>
+        i.Lecture?.VersionsIndeterminees is int n && n > 0
+            ? Lang.T($"{n} logiciel(s) {NomEtendue(i.Etendue)} dont winget ne peut pas déterminer la version installée : il ne les liste pas, même s'ils sont en retard",
+                     $"{n} program(s) {NomEtendue(i.Etendue)} whose installed version winget cannot determine: it does not list them, even if they are out of date")
+            : null;
+
+    /// <summary>
+    /// POINT 137 — les logiciels épinglés lus, ou une liste vide (non demandée, pas lue,
+    /// aucune épingle).
+    /// </summary>
+    public static IReadOnlyList<EpingleWinget> Epingles(BilanWinget bilan) =>
+        bilan.Epingles is { Etat: EtatWinget.Lu, Lecture: { } lecture } ? lecture.Epingles : Array.Empty<EpingleWinget>();
+
+    /// <summary>
+    /// POINT 137 — pourquoi la liste des épingles n'a pas été lue. <c>null</c> quand elle
+    /// l'a été, ou quand winget a répondu sans tableau (voir la section).
+    /// </summary>
+    public static string? RaisonEpingles(InterrogationEpingles e)
+    {
+        var citation = string.IsNullOrWhiteSpace(e.Message) ? "" : Lang.T($" : « {e.Message} »", $": “{e.Message}”");
+        return e.Etat switch
+        {
+            EtatWinget.Lu or EtatWinget.RienDeSignale => null,
+            EtatWinget.TableauIllisible => Lang.T(
+                "la réponse de winget n'a pas la forme attendue ; elle n'a pas été lue plutôt que mal lue",
+                "winget's answer is not in the expected form; it was left unread rather than misread"),
+            EtatWinget.Echec => Lang.T($"winget a échoué (code {e.CodeHexadecimal ?? "?"}){citation}",
+                                       $"winget failed (code {e.CodeHexadecimal ?? "?"}){citation}"),
+            EtatWinget.DelaiDepasse => Lang.T("pas de réponse de winget dans le temps restant de la recherche ; la liste n'a pas été lue",
+                                              "no answer from winget within the time left for the search; the list was not read"),
+            EtatWinget.WingetAbsent => Lang.T("winget est introuvable pour ce compte",
+                                              "winget cannot be found for this account"),
+            EtatWinget.NonVerifieSousSysteme => Lang.T("non vérifié sous le compte système",
+                                                       "not checked under the system account"),
+            _ => Lang.T("état inconnu", "unknown state"),
+        };
+    }
+
     /// <summary>La conclusion « Information » du rapport. Fonction pure : testée.</summary>
     public static Finding Conclusion(BilanWinget bilan)
     {
@@ -145,6 +188,14 @@ public static class MisesAJourLogiciels
                                    $"{illisibles} line(s) of winget's answer could not be read; they are not guessed."));
         foreach (var e in ecarts)
             complements.Add(Lang.T($"Comptes à vérifier : {e}.", $"Counts to check: {e}."));
+        // Point 137 : ce que la liste ne montre pas, et pourquoi.
+        var epingles = Epingles(bilan);
+        if (epingles.Count > 0)
+            complements.Add(Lang.T(
+                $"Épinglé(s) dans winget, donc absent(s) de cette liste même s'ils sont en retard : {string.Join(", ", epingles.Select(p => $"{p.Nom} ({p.Version})"))}.",
+                $"Pinned in winget, so missing from this list even if out of date: {string.Join(", ", epingles.Select(p => $"{p.Nom} ({p.Version})"))}."));
+        foreach (var phrase in bilan.Interrogations.Select(PhraseVersionsIndeterminees).Where(p => p is not null))
+            complements.Add(phrase + ".");
         var suite = complements.Count == 0 ? "" : " " + string.Join(" ", complements);
 
         string titre, details, reco;

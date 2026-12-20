@@ -1168,6 +1168,9 @@ public static class HtmlReportGenerator
                   + (i.Lecture?.LignesIllisibles is int n && n > 0 ? Lang.T($" — {n} ligne(s) illisible(s)", $" — {n} unreadable line(s)") : "")
                 : Lang.T("aucune mise à jour signalée", "no update reported")
                   + (string.IsNullOrWhiteSpace(i.Message) ? "" : Lang.T($" (« {i.Message} »)", $" (“{i.Message}”)")));
+            // Point 137 : les logiciels que winget ne liste pas faute de version connue.
+            if (MisesAJourLogiciels.Raison(i) is null && MisesAJourLogiciels.PhraseVersionsIndeterminees(i) is { } inconnues)
+                etat += " — " + inconnues;
             sb.Append("<li>").Append(H(Lang.T($"Recherche {MisesAJourLogiciels.NomEtendue(i.Etendue)} : {etat}",
                                               $"Search {MisesAJourLogiciels.NomEtendue(i.Etendue)}: {etat}"))).Append("</li>");
         }
@@ -1186,8 +1189,52 @@ public static class HtmlReportGenerator
             }
             sb.Append("</tbody></table>");
         }
+        SectionEpinglesWinget(sb, bilan);
         sb.Append("</section>");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// POINT 137 (constaté le 20/12/2026) — les logiciels épinglés dans winget. « winget
+    /// upgrade » les laisse de côté sans le dire : sur le poste de l'auteur, GLPI-Agent avait
+    /// une mise à jour et le rapport n'en disait rien. Rien quand la liste n'a pas été
+    /// demandée (rapport antérieur). Une liste non lue est dite avec sa raison ; une réponse
+    /// sans tableau est citée, jamais traduite en « aucune épingle ».
+    /// </summary>
+    private static void SectionEpinglesWinget(StringBuilder sb, BilanWinget bilan)
+    {
+        if (bilan.Epingles is not { } e) return;
+
+        if (MisesAJourLogiciels.RaisonEpingles(e) is { } raison)
+        {
+            sb.Append("<p>").Append(H(Lang.T($"Logiciels épinglés : {raison}.", $"Pinned programs: {raison}."))).Append("</p>");
+            return;
+        }
+
+        var epingles = MisesAJourLogiciels.Epingles(bilan);
+        if (epingles.Count == 0)
+        {
+            var citation = string.IsNullOrWhiteSpace(e.Message) ? "" : Lang.T($" (« {e.Message} »)", $" (“{e.Message}”)");
+            sb.Append("<p>").Append(H(Lang.T($"Logiciels épinglés : winget n'en signale aucun{citation}.",
+                                             $"Pinned programs: winget reports none{citation}."))).Append("</p>");
+            return;
+        }
+
+        sb.Append(Lang.T(
+            "<p>Logiciels épinglés : winget ne les met pas à jour, et ne les montre pas dans la liste ci-dessus, même s'ils sont en retard. Une épingle se pose exprès, pour garder une version : FaultTracePC ne la retire pas.</p>",
+            "<p>Pinned programs: winget does not update them, and does not show them in the list above, even if they are out of date. A pin is set on purpose, to keep a version: FaultTracePC does not remove it.</p>"));
+        sb.Append(Lang.T("<table><thead><tr><th>Nom</th><th>Identifiant</th><th>Version</th><th>Type d'épingle</th><th>Source</th></tr></thead><tbody>",
+                         "<table><thead><tr><th>Name</th><th>Identifier</th><th>Version</th><th>Pin type</th><th>Source</th></tr></thead><tbody>"));
+        foreach (var p in epingles)
+        {
+            var id = p.Identifiant ?? Lang.T("illisible (coupé par winget)", "unreadable (cut by winget)");
+            sb.Append($"<tr><td>{H(p.Nom)}</td><td class=\"small\">{H(id)}</td><td class=\"small\">{H(p.Version)}</td>")
+              .Append($"<td class=\"small\">{H(p.Type)}</td><td class=\"small\">{H(p.Source)}</td></tr>");
+        }
+        sb.Append("</tbody></table>");
+        if (e.Lecture is { LignesIllisibles: > 0 } l)
+            sb.Append("<p class=\"empty\">").Append(H(Lang.T($"{l.LignesIllisibles} ligne(s) de la liste des épingles n'ont pas pu être lues ; elles ne sont pas devinées.",
+                                                              $"{l.LignesIllisibles} line(s) of the pin list could not be read; they are not guessed."))).Append("</p>");
     }
 
     private static void ReliabilitySection(StringBuilder sb, DiagnosticReport r)
