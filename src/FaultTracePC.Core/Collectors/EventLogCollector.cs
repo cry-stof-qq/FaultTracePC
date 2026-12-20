@@ -135,7 +135,42 @@ public sealed class EventLogCollector
         {
             _errors.Add(Lang.T($"Journal System (démarrages et arrêts) : {ex.Message}", $"System log (startups and shutdowns): {ex.Message}"));
         }
-        return liste.OrderBy(e => e.Heure).ToList();
+        // Point 136 : après un redémarrage inattendu, le dernier signe de vie du poste.
+        var debutFenetre = DateTime.Now - TimeSpan.FromDays(days);
+        return Analysis.ArretsEtDemarrages.AvecSignesDeVie(liste, limite => DernierEvenementAvant(limite, debutFenetre));
+    }
+
+    /// <summary>
+    /// POINT 136 — heure du dernier événement écrit dans les journaux System et Application
+    /// avant <paramref name="limite"/> (heure locale), sans remonter avant
+    /// <paramref name="debutFenetre"/> ; null si rien. Les événements Kernel-Boot sont sautés :
+    /// ils appartiennent au démarrage suivant, même datés un peu avant. Une requête par
+    /// redémarrage inattendu, qui ne lit que quelques événements : légère.
+    /// </summary>
+    private static DateTime? DernierEvenementAvant(DateTime limite, DateTime debutFenetre)
+    {
+        var utc = limite.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        DateTime? meilleur = null;
+        foreach (var journal in new[] { "System", "Application" })
+        {
+            try
+            {
+                var query = new EventLogQuery(journal, PathType.LogName, $"*[System[TimeCreated[@SystemTime < '{utc}']]]") { ReverseDirection = true };
+                using var reader = new EventLogReader(query);
+                int lus = 0;
+                for (EventRecord? rec = reader.ReadEvent(); rec is not null && lus < 20; rec = reader.ReadEvent(), lus++)
+                    using (rec)
+                    {
+                        if (rec.TimeCreated is not DateTime t) continue;
+                        if ((rec.ProviderName ?? "").EndsWith("Kernel-Boot", StringComparison.OrdinalIgnoreCase)) continue;
+                        var local = t.ToLocalTime();
+                        if (local >= debutFenetre && local < limite && (meilleur is null || local > meilleur)) meilleur = local;
+                        break;
+                    }
+            }
+            catch { /* journal illisible : la période garde son début d'avant */ }
+        }
+        return meilleur;
     }
 
     private void Collect(List<WinEvent> target, string logName, string xpath, EventCategory category)

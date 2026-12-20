@@ -76,6 +76,67 @@ public static class ArretsEtDemarrages
         return periodes;
     }
 
+    /// <summary>Source des « signes de vie » ajoutés par <see cref="AvecSignesDeVie"/> : ce n'est pas un fournisseur de Windows.</summary>
+    public const string SourceSigneDeVie = "FaultTracePC.SigneDeVie";
+
+    /// <summary>
+    /// Un événement écrit moins de ce délai avant un démarrage n'est pas retenu comme signe de
+    /// vie : au démarrage, Windows écrit des événements (Kernel-Boot…) datés de quelques
+    /// secondes AVANT « le système a démarré ». Prudent dans l'autre sens : si le dernier signe
+    /// de vie tombe dans ce délai, la période garde son début d'avant, plus ancien — jamais un
+    /// début trop tardif.
+    /// </summary>
+    public static readonly TimeSpan MargeAvantDemarrage = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// POINT 136, lot A (go de l'auteur le 20/12/2026) — le début d'une période qui finit par
+    /// un redémarrage INATTENDU est le DERNIER SIGNE DE VIE du poste, pas le démarrage d'avant.
+    ///
+    /// POURQUOI. Constaté le 15/12/2026 sur un portable : « Poste resté éteint 38 j 6 h (du 06/11
+    /// à 09:59 au 14/12 à 16:38) ». 09:59 était le démarrage de la session ; la session a vécu
+    /// au moins jusqu'à 10:16 (mises à jour de Windows, alerte de mémoire). Après un arrêt
+    /// inattendu, Windows n'écrit rien qui dise QUAND il s'est arrêté : l'heure de l'événement
+    /// 6008 n'est qu'approchée (le même journal avait des événements plus tardifs), et elle est
+    /// écrite en texte selon la langue du poste. Le meilleur repère est donc le dernier
+    /// événement que Windows a écrit avant le redémarrage.
+    ///
+    /// Pour chaque démarrage suivi (dans les 5 minutes) d'un Kernel-Power 41 ou d'un 6008,
+    /// demande à <paramref name="dernierEvenementAvant"/> l'heure du dernier événement écrit
+    /// avant (démarrage − <see cref="MargeAvantDemarrage"/>), et l'ajoute à la liste sous la
+    /// source <see cref="SourceSigneDeVie"/> s'il est plus récent que tout ce que la liste
+    /// contient déjà pour cette session. <see cref="Periodes"/> le prend alors tout seul comme
+    /// début : il prend déjà le dernier événement de la session.
+    ///
+    /// Fonction pure : la lecture du journal est passée en paramètre, pour être testée sans
+    /// Windows. Une erreur de lecture laisse la période telle qu'elle était.
+    /// </summary>
+    public static List<EvenementAlimentation> AvecSignesDeVie(IEnumerable<EvenementAlimentation> evenements,
+                                                             Func<DateTime, DateTime?> dernierEvenementAvant)
+    {
+        var ev = evenements.OrderBy(e => e.Heure).ToList();
+        var ajouts = new List<EvenementAlimentation>();
+        for (int i = 0; i < ev.Count; i++)
+        {
+            var e = ev[i];
+            if (!Est(e, "Kernel-General", 12)) continue;
+            var apres = ev.Skip(i + 1).TakeWhile(x => x.Heure - e.Heure <= PresDuDemarrage && !Est(x, "Kernel-General", 12));
+            if (!apres.Any(x => Est(x, "Kernel-Power", 41) || Est(x, "EventLog", 6008))) continue;
+
+            var limite = e.Heure - MargeAvantDemarrage;
+            DateTime? lu;
+            try { lu = dernierEvenementAvant(limite); }
+            catch { continue; }
+            if (lu is not { } vu || vu >= limite) continue;
+
+            // Plus récent que ce que la liste sait déjà de cette session — sinon rien à apprendre.
+            var precedent = ev.Take(i).LastOrDefault();
+            if (precedent is not null && vu <= precedent.Heure) continue;
+
+            ajouts.Add(new EvenementAlimentation { Heure = vu, Source = SourceSigneDeVie, Id = 0 });
+        }
+        return ajouts.Count == 0 ? ev : ev.Concat(ajouts).OrderBy(x => x.Heure).ToList();
+    }
+
     /// <summary>À partir de cette durée sans démarrage, la période fait l'objet d'une conclusion (un week-end n'en fait pas).</summary>
     public static readonly TimeSpan PeriodeLongue = TimeSpan.FromDays(5);
 
