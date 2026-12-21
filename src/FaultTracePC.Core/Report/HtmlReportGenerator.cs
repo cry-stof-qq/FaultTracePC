@@ -1158,6 +1158,9 @@ public static class HtmlReportGenerator
         sb.Append(Lang.T(
             "<p class=\"explain\">Liste donnée par winget, le gestionnaire de paquets de Windows, interrogé deux fois : pour les logiciels installés pour tout le poste, puis pour ceux installés pour ce compte. Rien n'a été installé : c'est une lecture. Un logiciel que winget ne connaît pas n'apparaît pas ici, même s'il est en retard.</p>",
             "<p class=\"explain\">List given by winget, the Windows package manager, queried twice: for programs installed for the whole computer, then for those installed for this account. Nothing was installed: this is a read-only check. A program winget does not know about does not appear here, even if it is out of date.</p>"));
+        // Point 15, lot 1-b3 : diagnostic à distance — ce que winget ne voit pas sous SYSTEM.
+        if (MisesAJourLogiciels.LuSousSysteme(bilan))
+            sb.Append("<p class=\"explain\">").Append(H(MisesAJourLogiciels.PhraseLimitesSousSysteme)).Append("</p>");
 
         sb.Append("<ul>");
         foreach (var i in bilan.Interrogations)

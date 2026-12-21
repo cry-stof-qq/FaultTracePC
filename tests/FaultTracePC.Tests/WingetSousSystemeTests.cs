@@ -1,6 +1,7 @@
 using FaultTracePC.Core;
 using FaultTracePC.Core.Analysis;
 using FaultTracePC.Core.Collectors;
+using FaultTracePC.Core.Report;
 using FaultTracePC.Winget;
 using Xunit;
 
@@ -125,6 +126,47 @@ public class WingetSousSystemeTests
         var conclusion = EnLangue(AppLanguage.French, () => MisesAJourLogiciels.Conclusion(bilan));
         Assert.DoesNotContain("prévu dans une version suivante", conclusion.Details);
         Assert.Contains("Outil A", conclusion.Details);
+    }
+
+    private static string Section(BilanWinget bilan) => System.Net.WebUtility.HtmlDecode(EnLangue(AppLanguage.French, () =>
+        HtmlReportGenerator.SectionMisesAJourWinget(new DiagnosticReport { System = new SystemSnapshot { MachineName = "POSTE-A" }, Winget = bilan })));
+
+    private const string DebutLimites = "Sous le compte système, winget ne voit que les logiciels installés pour tout le poste, et pas tous";
+
+    [Fact]
+    public void La_section_dit_les_limites_sous_systeme_qu_il_y_ait_une_liste_ou_non()
+    {
+        // Lot 1-b3 : liste lue, rien de signalé, échec — la limite vaut dans les trois cas.
+        Assert.Contains(DebutLimites, Section(WingetCollector.BilanSousSysteme(Reussie(Logiciel("Outil A", "1.2.0", "1.3.0", true)))));
+        Assert.Contains(DebutLimites, Section(WingetCollector.BilanSousSysteme(Reussie())));
+        Assert.Contains(DebutLimites, Section(WingetCollector.SousSystemeEchoue("Connect: CatalogError", null)));
+    }
+
+    [Fact]
+    public void La_section_ne_dit_pas_ces_limites_hors_systeme_ni_pour_un_ancien_bilan()
+    {
+        var session = WingetCollector.Bilan(new[]
+        {
+            WingetCollector.Interpreter(EtendueWinget.Machine, 0, LecteurWingetTests.SortieMachine),
+            WingetCollector.Interpreter(EtendueWinget.Utilisateur, 0, LecteurWingetTests.SortieUtilisateur),
+        });
+        var ancien = WingetCollector.Bilan(new[]
+        {
+            new InterrogationWinget(EtendueWinget.Machine, EtatWinget.NonVerifieSousSysteme, null, null, null),
+            new InterrogationWinget(EtendueWinget.Utilisateur, EtatWinget.NonVerifieSousSysteme, null, null, null),
+        });
+
+        Assert.False(MisesAJourLogiciels.LuSousSysteme(session));
+        Assert.False(MisesAJourLogiciels.LuSousSysteme(ancien));
+        Assert.DoesNotContain(DebutLimites, Section(session));
+        Assert.DoesNotContain(DebutLimites, Section(ancien));
+    }
+
+    [Fact]
+    public void Les_limites_sous_systeme_existent_en_anglais()
+    {
+        var en = EnLangue(AppLanguage.English, () => MisesAJourLogiciels.PhraseLimitesSousSysteme);
+        Assert.StartsWith("Under the system account, winget only sees programs installed for the whole computer", en);
     }
 
     [Fact]

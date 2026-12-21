@@ -145,6 +145,27 @@ public static class MisesAJourLogiciels
             : null;
 
     /// <summary>
+    /// POINT 15, LOT 1-b3 — le bilan vient de l'interface de winget, sous le compte système
+    /// (diagnostic à distance) : la recherche « pour tout le poste » a été faite, celle « pour
+    /// ce compte » ne pouvait pas l'être. Un bilan d'avant le lot 1-b1 (les deux recherches
+    /// « non vérifiées ») ne compte pas : rien n'y a été lu. Fonction pure : testée.
+    /// </summary>
+    public static bool LuSousSysteme(BilanWinget bilan) =>
+        bilan.Interrogations.Any(i => i.Etendue == EtendueWinget.Utilisateur && i.Etat == EtatWinget.NonVerifieSousSysteme)
+        && bilan.Interrogations.Any(i => i.Etendue == EtendueWinget.Machine && i.Etat != EtatWinget.NonVerifieSousSysteme);
+
+    /// <summary>
+    /// POINT 15, LOT 1-b3 — les limites de la recherche sous le compte système, dites dans la
+    /// section winget du rapport. Texte français de l'auteur (20/12/2026, validé le 21/12/2026) ;
+    /// version anglaise de Claude. Mesures du 20/12/2026 : sous SYSTEM, les logiciels installés
+    /// pour un utilisateur sont invisibles, et des logiciels installés pour tout le poste
+    /// (Firefox) ne sont reliés à aucun catalogue.
+    /// </summary>
+    public static string PhraseLimitesSousSysteme => Lang.T(
+        "Sous le compte système, winget ne voit que les logiciels installés pour tout le poste, et pas tous : ceux qu'il ne relie à aucun catalogue (Firefox, par exemple) n'apparaissent pas. Pour être sûr de tout mettre à jour, un contrôle manuel reste nécessaire.",
+        "Under the system account, winget only sees programs installed for the whole computer, and not all of them: those it does not link to any catalog (Firefox, for example) do not appear. To be sure everything is up to date, a manual check is still needed.");
+
+    /// <summary>
     /// POINT 137 — les logiciels épinglés lus, ou une liste vide (non demandée, pas lue,
     /// aucune épingle).
     /// </summary>
