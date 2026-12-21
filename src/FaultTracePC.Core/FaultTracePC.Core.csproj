@@ -40,4 +40,12 @@
     <PackageReference Include="System.DirectoryServices" Version="10.0.16" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- POINT 15, LOT 1-b1 (20-21/12/2026) — winget SOUS LE COMPTE SYSTÈME, sans PowerShell :
+         l'interface de winget chargée dans le processus (voie B). Voir
+         src/FaultTracePC.Winget/FaultTracePC.Winget.csproj. Ses bibliothèques (environ 10 Mo,
+         accepté par l'auteur le 20/12/2026) suivent Core dans le dossier de chaque programme. -->
+    <ProjectReference Include="..\FaultTracePC.Winget\FaultTracePC.Winget.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -80,6 +80,12 @@ public static class MisesAJourLogiciels
                                               "winget did not answer within one minute; it was stopped"),
             EtatWinget.WingetAbsent => Lang.T("winget est introuvable pour ce compte (absent, ou pas installé pour ce compte)",
                                               "winget cannot be found for this account (missing, or not installed for this account)"),
+            // Point 15, lot 1-b1 : sous SYSTEM, « pour ce compte » est désormais la seule recherche
+            // non faite (texte validé par l'auteur le 21/12/2026). L'autre phrase ne sert plus
+            // qu'aux bilans d'avant ce lot, où rien n'était lancé sous SYSTEM.
+            EtatWinget.NonVerifieSousSysteme when i.Etendue == EtendueWinget.Utilisateur => Lang.T(
+                "non visible depuis le compte système : les logiciels installés pour un seul utilisateur ne se lisent que dans sa session",
+                "not visible from the system account: programs installed for a single user can only be read in that user's session"),
             EtatWinget.NonVerifieSousSysteme => Lang.T(
                 "non vérifié : sous le compte système (diagnostic à distance), winget ne peut pas être utilisé — prévu dans une version suivante",
                 "not checked: under the system account (remote diagnosis), winget cannot be used — planned for a later version"),

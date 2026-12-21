@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Text;
@@ -57,6 +58,9 @@ public enum EtatWinget
     /// <summary>
     /// FaultTracePC tourne sous le compte système (diagnostic à distance) : la ligne de
     /// commande winget n'y est pas prise en charge (Microsoft) ; elle n'est pas lancée.
+    /// Depuis le point 15, lot 1-b1, la recherche « pour tout le poste » y passe par
+    /// l'interface de winget : cet état ne reste que pour « pour ce compte » (invisible
+    /// depuis SYSTEM) et pour les épingles (commande de la ligne de commande).
     /// </summary>
     NonVerifieSousSysteme,
 }
@@ -221,9 +225,19 @@ public static class WingetCollector
     {
         var etendues = new[] { EtendueWinget.Machine, EtendueWinget.Utilisateur };
 
+        // Point 15, lot 1-b1 : sous SYSTEM, la ligne de commande n'est pas prise en charge
+        // (Microsoft) ; l'interface de winget, chargée dans le processus, l'est (essais 1-M2 et
+        // 1-M3 du 20/12/2026). Dans une session, la ligne de commande reste : elle y voit
+        // davantage (logiciels de l'utilisateur, épingles, logiciels reliés au catalogue).
         if (EstLeCompteSysteme())
-            return Bilan(etendues.Select(e => new InterrogationWinget(e, EtatWinget.NonVerifieSousSysteme, null, null, null)).ToList())
-                   with { Epingles = new InterrogationEpingles(EtatWinget.NonVerifieSousSysteme, null, null, null) };
+        {
+            // Le try est ICI, pas dans la méthode appelée : si la bibliothèque
+            // FaultTracePC.Winget.dll manquait (copie incomplète), l'erreur se produirait au
+            // moment de préparer CollecterSousSysteme, donc avant d'entrer dans un try placé
+            // à l'intérieur. Elle devient un « échec » dans le rapport, pas un arrêt.
+            try { return CollecterSousSysteme(); }
+            catch (Exception ex) { return SousSystemeEchoue(ErrorLog.Describe(ex), ex.HResult); }
+        }
 
         var chrono = Stopwatch.StartNew();
         var interrogations = new List<InterrogationWinget>();
@@ -269,6 +283,78 @@ public static class WingetCollector
 
         // Le message ne sert qu'à expliquer : inutile quand le tableau a été lu.
         return new InterrogationWinget(etendue, etat, codeDeSortie, etat == EtatWinget.Lu ? null : message, lecture);
+    }
+
+    /// <summary>
+    /// POINT 15, LOT 1-b1 — sous SYSTEM, par l'interface de winget. Seule méthode, avec
+    /// <see cref="BilanSousSysteme"/>, qui touche aux types de FaultTracePC.Winget ; jamais mise
+    /// en ligne, pour que l'appelant puisse en attraper le chargement. Lister() ne lève pas
+    /// (une bibliothèque native absente devient une liste « échouée à la création »).
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static BilanWinget CollecterSousSysteme() => BilanSousSysteme(FaultTracePC.Winget.ListeurWinget.Lister());
+
+    /// <summary>
+    /// POINT 15, LOT 1-b1 — ce que l'interface de winget a rendu sous SYSTEM, mis dans la forme du
+    /// rapport. Fonction pure : testée.
+    ///
+    /// · Recherche « pour tout le poste » : les logiciels qui ont une mise à jour, sauf ceux de
+    ///   version inconnue (« Unknown ») — comptés à part, comme la ligne de commande sans
+    ///   « --include-unknown » — et sauf ceux installés pour un utilisateur, que SYSTEM ne voit
+    ///   pas en temps normal (s'il en voyait un, le ranger « pour tout le poste » serait faux).
+    /// · Recherche « pour ce compte » : non visible sous SYSTEM (texte validé par l'auteur le
+    ///   21/12/2026).
+    /// · Épingles : « winget pin list » est une commande de la ligne de commande ; non lues.
+    /// · Échec : l'appel de winget qui a échoué et le détail brut de Windows ou de winget.
+    /// </summary>
+    public static BilanWinget BilanSousSysteme(FaultTracePC.Winget.ListeWinget liste)
+    {
+        if (!liste.Reussie)
+        {
+            // L'étape est nommée par l'appel de winget qui a échoué : un nom d'interface, le même
+            // dans les deux langues du rapport.
+            var appel = liste.Etape switch
+            {
+                FaultTracePC.Winget.EtapeWinget.Creation => "PackageManager",
+                FaultTracePC.Winget.EtapeWinget.Connexion => "Connect",
+                _ => "FindPackages",
+            };
+            return SousSystemeEchoue(string.IsNullOrWhiteSpace(liste.Detail) ? appel : $"{appel}: {liste.Detail}", liste.CodeErreur);
+        }
+
+        var aJour = liste.Logiciels
+            .Where(l => l.MiseAJourDisponible && l.Etendue != FaultTracePC.Winget.EtendueInstallation.Utilisateur)
+            .ToList();
+        var lignes = aJour.Where(l => !l.VersionInconnue)
+            .Select(l => new MiseAJourWinget(
+                Nom: l.Nom,
+                Identifiant: string.IsNullOrWhiteSpace(l.Identifiant) ? null : l.Identifiant,
+                VersionInstallee: l.VersionInstallee,
+                VersionDisponible: l.VersionDisponible ?? "",
+                Source: string.IsNullOrWhiteSpace(l.Catalogue) ? "winget" : l.Catalogue,
+                Tableau: 0, NomCoupe: false, VersionCoupee: false))
+            .ToList();
+        int inconnues = aJour.Count(l => l.VersionInconnue);
+        var lecture = new LectureWinget(lignes.Count > 0 ? EtatLectureWinget.Lu : EtatLectureWinget.AucunTableau,
+            lignes, LignesIllisibles: 0, NombreAnnonce: null, EnTetesRefuses: 0)
+        {
+            VersionsIndeterminees = inconnues > 0 ? inconnues : null,
+        };
+        return SousSysteme(new InterrogationWinget(EtendueWinget.Machine,
+            lignes.Count > 0 ? EtatWinget.Lu : EtatWinget.RienDeSignale, 0, null, lecture));
+    }
+
+    /// <summary>Lot 1-b1 — la recherche « pour tout le poste » a échoué sous SYSTEM. Fonction pure.</summary>
+    internal static BilanWinget SousSystemeEchoue(string detail, int? code) =>
+        SousSysteme(new InterrogationWinget(EtendueWinget.Machine, EtatWinget.Echec, code,
+            detail.Length <= LongueurMessageMax ? detail : detail[..LongueurMessageMax] + LecteurWinget.PointsDeSuspension, null));
+
+    /// <summary>Lot 1-b1 — complète un bilan sous SYSTEM : « pour ce compte » et épingles non vérifiés.</summary>
+    private static BilanWinget SousSysteme(InterrogationWinget machine)
+    {
+        var utilisateur = new InterrogationWinget(EtendueWinget.Utilisateur, EtatWinget.NonVerifieSousSysteme, null, null, null);
+        return Bilan(new[] { machine, utilisateur })
+               with { Epingles = new InterrogationEpingles(EtatWinget.NonVerifieSousSysteme, null, null, null) };
     }
 
     /// <summary>
