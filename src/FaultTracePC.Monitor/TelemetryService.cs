@@ -258,9 +258,12 @@ public sealed class TelemetryService : BackgroundService
                     {
                         int days = int.TryParse(ctx.Request.QueryString["days"], out var d) ? Math.Clamp(d, 1, 90) : 30;
                         bool deep = ctx.Request.QueryString["deep"] != "0";
+                        // Point 15, lot 1-b2 : la recherche winget contacte Internet ; elle
+                        // n'a lieu que si la case de la console était cochée.
+                        bool winget = ParkProtocol.WingetDemande(ctx.Request.QueryString[ParkProtocol.ParametreWinget]);
 
                         var report = new ScanOrchestrator()
-                            .RunAsync(new ScanOptions { Days = days, IncludeDrivers = true, DeepDumpAnalysis = deep })
+                            .RunAsync(new ScanOptions { Days = days, IncludeDrivers = true, DeepDumpAnalysis = deep, RechercherMisesAJourLogiciels = winget })
                             .GetAwaiter().GetResult();
 
                         Directory.CreateDirectory(RemoteConfig.SharedReportsDir);

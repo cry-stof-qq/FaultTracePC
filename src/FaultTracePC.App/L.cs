@@ -398,6 +398,16 @@ public static class L
         "Triggers a full scan on the selected machine then opens its HTML report. Can take several minutes.");
     public static string ParkOpenReport => Lang.T("📄 Ouvrir le dernier rapport", "📄 Open the last report");
 
+    // Point 15, lot 1-b2 : la case de la console pour la recherche winget à distance.
+    public static string ParkRemoteWinget => Lang.T("Mises à jour des logiciels (winget)", "Software updates (winget)");
+    public static string ParkRemoteWingetTip => Lang.T(
+        "Le diagnostic à distance demande aussi à winget quels logiciels du poste ont une version plus récente. Le poste contacte alors Internet (la source winget) : décoché par défaut. N'installe rien. Sous le compte système, winget ne voit que les logiciels installés pour tout le poste.",
+        "The remote diagnosis also asks winget which programs on the machine have a newer version. The machine then contacts the Internet (the winget source): unticked by default. Installs nothing. Under the system account, winget only sees programs installed for the whole machine.");
+    public static string ParkRemoteWingetInternet => Lang.T("🌐 le poste contactera Internet", "🌐 the machine will contact the Internet");
+    public static string ParkRemoteScanWingetLine => Lang.T(
+        "\n\nMises à jour des logiciels (winget) : le poste contactera Internet (la source winget) pour les rechercher. Rien ne sera installé.",
+        "\n\nSoftware updates (winget): the machine will contact the Internet (the winget source) to look for them. Nothing will be installed.");
+
     // ------------------------------------------------- boite noire distante (point 46)
     public static string FlightOpen => Lang.T("📈 Boîte noire du poste", "📈 Computer flight recorder");
     public static string FlightOpenTip => Lang.T(

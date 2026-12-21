@@ -896,6 +896,13 @@ public partial class ParkWindow : Window
     // ------------------------------------------------------------------
 
     /// <summary>
+    /// Point 15, lot 1-b2 — l'avertissement « le poste contactera Internet » reste visible
+    /// à côté de la case tant qu'elle est cochée : il se lit sans clic de plus.
+    /// </summary>
+    private void ChkWingetDistant_Changed(object sender, RoutedEventArgs e) =>
+        TxtWingetInternet.Visibility = ChkWingetDistant.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>
     /// Déclenche un scan complet sur la machine sélectionnée puis rapatrie et ouvre
     /// son rapport HTML — le « diagnostic sans se déplacer ».
     /// </summary>
@@ -906,10 +913,14 @@ public partial class ParkWindow : Window
         var machine = _machines.FirstOrDefault(m => m.Name == row.Name && $"{m.Host}:{m.Port}" == row.Host);
         if (machine is null) return;
 
+        // Point 15, lot 1-b2 : lue UNE fois, avant la confirmation — la demande envoyée
+        // est celle que la confirmation a annoncée, même si la case change entre-temps.
+        bool winget = ChkWingetDistant.IsChecked == true;
         if (MessageBox.Show(this,
                 Lang.T($"Lancer un diagnostic complet sur {machine.Name} ?\n\n", $"Run a full diagnosis on {machine.Name}?\n\n") +
                 Lang.T("Le scan s'exécute sur la machine distante (période 30 jours, analyse des dumps comprise) ", "The scan runs on the remote machine (30-day period, dump analysis included) ") +
-                Lang.T("et peut prendre plusieurs minutes ; son rapport s'ouvrira automatiquement ici.", "and can take several minutes; its report will open here automatically."),
+                Lang.T("et peut prendre plusieurs minutes ; son rapport s'ouvrira automatiquement ici.", "and can take several minutes; its report will open here automatically.") +
+                (winget ? L.ParkRemoteScanWingetLine : ""),
                 "FaultTracePC", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
@@ -919,7 +930,7 @@ public partial class ParkWindow : Window
         try
         {
             TxtStatus.Text = Lang.T($"🩺 Diagnostic en cours sur {machine.Name}… (plusieurs minutes possibles, ne pas fermer cette fenêtre)", $"🩺 Diagnosis running on {machine.Name}… (may take several minutes, do not close this window)");
-            using var req = SignedRequest(machine, HttpMethod.Post, "/api/scan", ParkProtocol.ScanQuery(30, Lang.Current))!;
+            using var req = SignedRequest(machine, HttpMethod.Post, "/api/scan", ParkProtocol.ScanQuery(30, Lang.Current, winget))!;
             using var resp = await ScanHttp.SendAsync(req);
 
             if ((int)resp.StatusCode == 429)

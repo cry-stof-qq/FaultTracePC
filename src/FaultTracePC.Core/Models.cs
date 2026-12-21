@@ -1206,6 +1206,8 @@ public sealed class ScanOptions
     /// FaultTracePC promet de ne jamais le faire sans case cochée. Seule la case de la
     /// fenêtre principale le met à vrai ; le service (diagnostic à distance, sous le
     /// compte système) et la réparation guidée le laissent à faux.
+    /// Point 15, lot 1-b2 : le service le met à vrai quand la case de la console était
+    /// cochée (paramètre « winget=1 » de /api/scan).
     /// </summary>
     public bool RechercherMisesAJourLogiciels { get; set; }
 }

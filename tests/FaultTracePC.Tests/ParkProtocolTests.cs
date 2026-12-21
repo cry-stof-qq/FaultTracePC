@@ -127,6 +127,27 @@ public class ParkProtocolTests
     }
 
     [Fact]
+    public void La_recherche_winget_n_est_demandee_que_case_cochee()
+    {
+        // Point 15, lot 1-b2 : case décochée → la demande est exactement celle d'avant.
+        Assert.Equal("days=30&lang=fr", ParkProtocol.ScanQuery(30, AppLanguage.French, winget: false));
+        Assert.Equal("days=30&lang=fr&winget=1", ParkProtocol.ScanQuery(30, AppLanguage.French, winget: true));
+    }
+
+    [Fact]
+    public void Le_service_ne_lance_winget_que_pour_la_valeur_exacte_1()
+    {
+        Assert.True(ParkProtocol.WingetDemande("1"));
+        foreach (var autre in new string?[] { null, "", "0", "true", "oui", " 1", "01" })
+            Assert.False(ParkProtocol.WingetDemande(autre));
+
+        // Aller-retour : ce que la console écrit, le service le relit.
+        var query = ParkProtocol.ScanQuery(30, AppLanguage.English, winget: true);
+        var valeur = query.Split('&').Select(p => p.Split('=')).Single(p => p[0] == ParkProtocol.ParametreWinget)[1];
+        Assert.True(ParkProtocol.WingetDemande(valeur));
+    }
+
+    [Fact]
     public void Le_poste_relit_exactement_ce_que_la_console_a_ecrit()
     {
         // Aller-retour complet : ce que la console met dans l'URL doit être ce

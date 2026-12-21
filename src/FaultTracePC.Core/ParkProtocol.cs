@@ -98,9 +98,25 @@ public static class ParkProtocol
     /// service — qui tourne sous SYSTEM — suit la langue par défaut de la
     /// machine cible, ce qui donnait un rapport anglais demandé depuis une
     /// console française. Un poste plus ancien ignore simplement le paramètre.
+    ///
+    /// POINT 15, LOT 1-b2 — <c>winget=1</c> seulement si la case de la console est cochée :
+    /// la recherche des mises à jour des logiciels contacte Internet depuis le poste, et
+    /// FaultTracePC ne le fait jamais sans case cochée. Case décochée → paramètre ABSENT
+    /// (pas « winget=0 ») : la demande reste celle d'avant, octet pour octet. Un poste plus
+    /// ancien ignore le paramètre et son rapport dit « non vérifié ».
     /// </summary>
-    public static string ScanQuery(int days, AppLanguage langue) =>
-        $"days={days}&lang={Lang.Code(langue)}";
+    public static string ScanQuery(int days, AppLanguage langue, bool winget = false) =>
+        $"days={days}&lang={Lang.Code(langue)}" + (winget ? $"&{ParametreWinget}=1" : "");
+
+    /// <summary>Lot 1-b2 — nom du paramètre de /api/scan qui demande la recherche winget.</summary>
+    public const string ParametreWinget = "winget";
+
+    /// <summary>
+    /// Lot 1-b2 — ce que le service lit : vrai seulement pour la valeur exacte « 1 ».
+    /// Toute autre valeur, ou l'absence, laisse la recherche éteinte (règle « jamais
+    /// Internet sans case cochée »). Fonction pure : testée.
+    /// </summary>
+    public static bool WingetDemande(string? valeur) => valeur == "1";
 
     public static RemoteScanResult ReadScanResponse(string? json)
     {
