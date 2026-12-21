@@ -82,8 +82,12 @@ public static class L
 
     public static string MainCheckUpdates => Lang.T("🔄 Vérifier les mises à jour", "🔄 Check for updates");
     public static string MainCheckUpdatesTip => Lang.T(
-        "Interroge la page des versions publiées sur GitHub. FaultTracePC ne télécharge et n'installe jamais rien tout seul : il te dit ce qui existe, tu décides.",
-        "Queries the published releases page on GitHub. FaultTracePC never downloads or installs anything by itself: it tells you what exists, you decide.");
+        "Interroge la page des versions publiées sur GitHub. FaultTracePC ne télécharge et n'installe jamais rien tout seul : il te dit ce qui existe, tu décides. Contacte Internet.",
+        "Queries the published releases page on GitHub. FaultTracePC never downloads or installs anything by itself: it tells you what exists, you decide. Contacts the Internet.");
+    // Point 15, avertissement Internet (validé par l'auteur le 21/12/2026) : mentions affichées
+    // à côté d'une case tant qu'elle est cochée.
+    public static string MainAtStartupInternet => Lang.T("🌐 contactera Internet (GitHub)", "🌐 will contact the Internet (GitHub)");
+    public static string MainWingetInternet => Lang.T("🌐 contactera Internet", "🌐 will contact the Internet");
     public static string MainAtStartup => Lang.T("au démarrage", "at startup");
     public static string MainAtStartupTip => Lang.T(
         "Décoché par défaut : sans cette case, FaultTracePC ne contacte jamais Internet de lui-même. À laisser décoché sur un poste d'établissement si les sorties réseau sont contrôlées.",
@@ -196,13 +200,13 @@ public static class L
     public static string ToolInPlace => Lang.T("🩹 Réparation sur place (réinstaller Windows sans perte)",
                                                "🩹 In-place repair (reinstall Windows without losing anything)");
     public static string ToolInPlaceTip => Lang.T(
-        "Ouvre Paramètres → Récupération : « Résoudre les problèmes à l'aide de Windows Update » réinstalle la même version en conservant fichiers et applications.",
-        "Opens Settings → Recovery: “Fix problems using Windows Update” reinstalls the same version while keeping files and applications.");
+        "Ouvre Paramètres → Récupération : « Résoudre les problèmes à l'aide de Windows Update » réinstalle la même version en conservant fichiers et applications. Windows est téléchargé depuis Internet (Windows Update).",
+        "Opens Settings → Recovery: “Fix problems using Windows Update” reinstalls the same version while keeping files and applications. Windows is downloaded from the Internet (Windows Update).");
     public static string ToolFindUpdates => Lang.T("⬇ Rechercher et installer les mises à jour (optionnelles et pilotes inclus)",
                                                    "⬇ Find and install updates (optional and driver updates included)");
     public static string ToolFindUpdatesTip => Lang.T(
-        "Ouvre la fenêtre de mise à jour : liste tout ce qui est disponible, y compris les mises à jour optionnelles et les pilotes que la page Paramètres masque.",
-        "Opens the update window: lists everything available, including the optional updates and drivers the Settings page hides.");
+        "Ouvre la fenêtre de mise à jour : liste tout ce qui est disponible, y compris les mises à jour optionnelles et les pilotes que la page Paramètres masque. La recherche contacte Internet (Microsoft Update). Sans les pilotes, un poste rattaché à un serveur de mises à jour interne (WSUS) interroge ce serveur à la place.",
+        "Opens the update window: lists everything available, including the optional updates and drivers the Settings page hides. The search contacts the Internet (Microsoft Update). Without drivers, a machine attached to an internal update server (WSUS) queries that server instead.");
 
     public static string ToolGrpRepair => Lang.T(" Réparations système ", " System repairs ");
     public static string ToolSfc => Lang.T("🧪 sfc /scannow (fichiers système)", "🧪 sfc /scannow (system files)");
@@ -237,8 +241,13 @@ public static class L
     public static string ToolWinDbg => Lang.T("🐞 Installer WinDbg (analyse des dumps)",
                                               "🐞 Install WinDbg (dump analysis)");
     public static string ToolWinDbgTip => Lang.T(
-        "Installe les outils de débogage Microsoft via winget. Sans eux, le code d'arrêt est lu mais le pilote fautif reste souvent anonyme.",
-        "Installs the Microsoft debugging tools through winget. Without them the stop code is read but the faulting driver often stays anonymous.");
+        "Installe les outils de débogage Microsoft via winget. Sans eux, le code d'arrêt est lu mais le pilote fautif reste souvent anonyme. Contacte Internet (la source winget) pour le télécharger.",
+        "Installs the Microsoft debugging tools through winget. Without them the stop code is read but the faulting driver often stays anonymous. Contacts the Internet (the winget source) to download it.");
+    // Point 15, avertissement Internet (21/12/2026) : l'installation modifie le système —
+    // confirmation préalable, comme les autres actions de la boîte à outils qui le font.
+    public static string ToolWinDbgConfirm => Lang.T(
+        "Installer WinDbg (outils de débogage Microsoft) ?\n\nLe poste contactera Internet (la source winget) pour le télécharger, puis l'installera. Sans lui, le code d'arrêt est lu mais le pilote fautif reste souvent anonyme.",
+        "Install WinDbg (Microsoft debugging tools)?\n\nThe machine will contact the Internet (the winget source) to download it, then install it. Without it, the stop code is read but the faulting driver often stays anonymous.");
     public static string ToolLinkPower => Lang.T("🔌 Alimentation des liens (réinitialisations de contrôleur)",
                                                  "🔌 Link power management (controller resets)");
     public static string ToolLinkPowerTip => Lang.T(

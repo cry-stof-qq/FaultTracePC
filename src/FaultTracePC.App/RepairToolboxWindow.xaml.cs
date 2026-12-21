@@ -180,6 +180,8 @@ public partial class RepairToolboxWindow : Window
             ["componentcleanup"] = Lang.T("Purger les composants Windows obsolètes ?\n\n~10 à 20 minutes. Récupère souvent plusieurs gigaoctets.\n\n⚠ Après cette opération, les mises à jour déjà installées ne pourront plus être désinstallées — à éviter si tu suspectes justement une mise à jour récente.", "Purge the obsolete Windows components?\n\n~10 to 20 minutes. Often recovers several gigabytes.\n\n⚠ After this, the updates already installed can no longer be uninstalled."),
             ["temp"] = Lang.T("Vider les fichiers temporaires ?\n\nLes fichiers en cours d'utilisation seront ignorés. Sans risque.", "Empty the temporary files?\n\nFiles in use will be skipped. No risk."),
             ["networkreset"] = Lang.T("Réinitialiser la pile réseau ?\n\nWinsock, configuration IP et cache DNS seront remis à zéro.\n\n⚠ Un REDÉMARRAGE sera nécessaire, et les paramètres réseau manuels (IP fixe, proxy) devront être reconfigurés.", "Reset the network stack?\n\nWinsock, IP configuration and DNS cache will be reset.\n\n⚠ A RESTART is required."),
+            // Point 15, avertissement Internet (21/12/2026) : installe un logiciel, contacte Internet.
+            ["windbg"] = L.ToolWinDbgConfirm,
             ["defenderfull"] = Lang.T("Lancer une analyse COMPLÈTE de Microsoft Defender ?\n\nElle peut durer plus d'une heure et ralentir la machine pendant ce temps.", "Run a FULL Microsoft Defender scan?\n\nIt can take more than an hour and slow the machine down while it runs."),
         };
         if (confirmations.TryGetValue(tag, out var msg) &&

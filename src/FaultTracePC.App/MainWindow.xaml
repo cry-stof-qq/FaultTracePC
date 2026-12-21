@@ -101,7 +101,13 @@
                 <!-- Point 15, lot 1d : décochée par défaut — winget contacte Internet. -->
                 <CheckBox x:Name="ChkWinget" Content="{x:Static loc:L.MainSoftwareUpdates}" IsChecked="False"
                           VerticalAlignment="Center" Margin="12,0,0,6"
+                          Checked="ChkWinget_Changed" Unchecked="ChkWinget_Changed"
                           ToolTip="{x:Static loc:L.MainSoftwareUpdatesTip}"/>
+                <!-- Avertissement Internet (21/12/2026) : visible tant que la case est cochée. -->
+                <TextBlock x:Name="TxtWingetInternet" Text="{x:Static loc:L.MainWingetInternet}"
+                           Visibility="Collapsed" VerticalAlignment="Center" Margin="6,0,0,6"
+                           FontWeight="SemiBold" Foreground="#B35C00"
+                           ToolTip="{x:Static loc:L.MainSoftwareUpdatesTip}"/>
             </WrapPanel>
         </Border>
 
@@ -177,6 +183,11 @@
                               VerticalAlignment="Center" Foreground="#6B7C91"
                               Checked="ChkUpdateStartup_Changed" Unchecked="ChkUpdateStartup_Changed"
                               ToolTip="{x:Static loc:L.MainAtStartupTip}"/>
+                    <!-- Avertissement Internet (21/12/2026) : visible tant que la case est cochée. -->
+                    <TextBlock x:Name="TxtStartupInternet" Text="{x:Static loc:L.MainAtStartupInternet}" FontSize="11"
+                               Visibility="Collapsed" VerticalAlignment="Center" Margin="6,2,0,2"
+                               FontWeight="SemiBold" Foreground="#B35C00"
+                               ToolTip="{x:Static loc:L.MainAtStartupTip}"/>
                 </WrapPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                             VerticalAlignment="Center">

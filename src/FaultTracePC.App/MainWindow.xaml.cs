@@ -615,8 +615,24 @@ public partial class MainWindow : Window
 
     private bool _startupPrefLoaded;
 
+    /// <summary>
+    /// Avertissement Internet (validé par l'auteur le 21/12/2026) : « contactera Internet »
+    /// reste affiché à côté de la case winget tant qu'elle est cochée.
+    /// </summary>
+    private void ChkWinget_Changed(object sender, RoutedEventArgs e)
+    {
+        if (TxtWingetInternet is not null)
+            TxtWingetInternet.Visibility = ChkWinget.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void ChkUpdateStartup_Changed(object sender, RoutedEventArgs e)
     {
+        // Avertissement Internet (21/12/2026) : la mention suit la case, AVANT le garde
+        // ci-dessous — la case est retenue d'une ouverture à l'autre, et cochée au
+        // chargement, la mention doit déjà s'afficher.
+        if (TxtStartupInternet is not null)
+            TxtStartupInternet.Visibility = ChkUpdateStartup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
         // Ignoré tant que la case n'a pas été initialisée depuis la préférence
         // enregistrée, sinon le simple chargement de la fenêtre l'écraserait.
         if (!_startupPrefLoaded) return;
