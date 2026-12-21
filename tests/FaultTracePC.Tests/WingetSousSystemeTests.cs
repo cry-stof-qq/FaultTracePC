@@ -143,6 +143,15 @@ public class WingetSousSystemeTests
     }
 
     [Fact]
+    public void Sous_systeme_l_explication_ne_dit_pas_interroge_deux_fois()
+    {
+        var html = Section(WingetCollector.BilanSousSysteme(Reussie(Logiciel("Outil A", "1.2.0", "1.3.0", true))));
+
+        Assert.Contains("interrogé depuis le compte système pour les logiciels installés pour tout le poste", html);
+        Assert.DoesNotContain("interrogé deux fois", html);
+    }
+
+    [Fact]
     public void La_section_ne_dit_pas_ces_limites_hors_systeme_ni_pour_un_ancien_bilan()
     {
         var session = WingetCollector.Bilan(new[]
@@ -160,6 +169,8 @@ public class WingetSousSystemeTests
         Assert.False(MisesAJourLogiciels.LuSousSysteme(ancien));
         Assert.DoesNotContain(DebutLimites, Section(session));
         Assert.DoesNotContain(DebutLimites, Section(ancien));
+        // Hors SYSTEM, l'explication d'avant reste.
+        Assert.Contains("interrogé deux fois", Section(session));
     }
 
     [Fact]

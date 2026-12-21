@@ -1155,11 +1155,19 @@ public static class HtmlReportGenerator
         var sb = new StringBuilder();
         sb.Append(Lang.T("<section class=\"tech\"><h2>Mises à jour des logiciels (winget)</h2>",
                          "<section class=\"tech\"><h2>Software updates (winget)</h2>"));
-        sb.Append(Lang.T(
-            "<p class=\"explain\">Liste donnée par winget, le gestionnaire de paquets de Windows, interrogé deux fois : pour les logiciels installés pour tout le poste, puis pour ceux installés pour ce compte. Rien n'a été installé : c'est une lecture. Un logiciel que winget ne connaît pas n'apparaît pas ici, même s'il est en retard.</p>",
-            "<p class=\"explain\">List given by winget, the Windows package manager, queried twice: for programs installed for the whole computer, then for those installed for this account. Nothing was installed: this is a read-only check. A program winget does not know about does not appear here, even if it is out of date.</p>"));
-        // Point 15, lot 1-b3 : diagnostic à distance — ce que winget ne voit pas sous SYSTEM.
-        if (MisesAJourLogiciels.LuSousSysteme(bilan))
+        // Point 15, lot 1-b3 : sous SYSTEM (diagnostic à distance), winget n'est interrogé
+        // qu'une fois — « deux fois » y serait faux. Variante validée par l'auteur le
+        // 21/12/2026 ; l'explication d'une session reste celle d'avant.
+        bool sousSysteme = MisesAJourLogiciels.LuSousSysteme(bilan);
+        sb.Append(sousSysteme
+            ? Lang.T(
+                "<p class=\"explain\">Liste donnée par winget, le gestionnaire de paquets de Windows, interrogé depuis le compte système pour les logiciels installés pour tout le poste. Rien n'a été installé : c'est une lecture. Un logiciel que winget ne connaît pas n'apparaît pas ici, même s'il est en retard.</p>",
+                "<p class=\"explain\">List given by winget, the Windows package manager, queried from the system account for programs installed for the whole computer. Nothing was installed: this is a read-only check. A program winget does not know about does not appear here, even if it is out of date.</p>")
+            : Lang.T(
+                "<p class=\"explain\">Liste donnée par winget, le gestionnaire de paquets de Windows, interrogé deux fois : pour les logiciels installés pour tout le poste, puis pour ceux installés pour ce compte. Rien n'a été installé : c'est une lecture. Un logiciel que winget ne connaît pas n'apparaît pas ici, même s'il est en retard.</p>",
+                "<p class=\"explain\">List given by winget, the Windows package manager, queried twice: for programs installed for the whole computer, then for those installed for this account. Nothing was installed: this is a read-only check. A program winget does not know about does not appear here, even if it is out of date.</p>"));
+        // Ce que winget ne voit pas sous SYSTEM.
+        if (sousSysteme)
             sb.Append("<p class=\"explain\">").Append(H(MisesAJourLogiciels.PhraseLimitesSousSysteme)).Append("</p>");
 
         sb.Append("<ul>");
