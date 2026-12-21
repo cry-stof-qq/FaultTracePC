@@ -33,7 +33,11 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+    <!-- Annotations de nullité DÉSACTIVÉES pour le projet, ACTIVÉES dans notre propre code
+         (#nullable enable en tête de ListeurWinget.cs) : les sources de C#/WinRT embarquées ne
+         sont pas écrites pour elles et produisaient 734 des 776 avertissements de la première
+         construction (journal relevé le 21/12/2026, lot 1-b0). -->
+    <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyTitle>FaultTracePC Winget</AssemblyTitle>
@@ -43,9 +47,11 @@
     <!-- Projection C#/WinRT EMBARQUÉE (essai 1-M3) : pas de Microsoft.Windows.SDK.NET.dll (26 Mo). -->
     <CsWinRTEmbedded>true</CsWinRTEmbedded>
     <CsWinRTWindowsMetadata>10.0.26100.0</CsWinRTWindowsMetadata>
-    <!-- CS0436 : types en double avec WinRT.Runtime, sans effet ; CS8305 : types de Windows
-         « en évaluation » ; CS1591 : commentaires du code généré. Des milliers de lignes. -->
-    <NoWarn>$(NoWarn);CS0436;CS8305;CS1591</NoWarn>
+    <!-- Avertissements du SEUL code généré par C#/WinRT (vérifié dans le journal du 21/12/2026 :
+         aucun ne vient de ListeurWinget.cs) : CS0436 types en double avec WinRT.Runtime, sans
+         effet ; CS8305 types de Windows « en évaluation » ; CS1591 commentaires ; CS0618 méthode
+         de WinRT.Runtime marquée obsolète (8) ; CS9191 « ref » au lieu de « in » (33). -->
+    <NoWarn>$(NoWarn);CS0436;CS8305;CS1591;CS0618;CS9191</NoWarn>
   </PropertyGroup>
 
   <!-- Les types à projeter (740), dans un fichier à part. -->
@@ -60,7 +66,9 @@
          embarquées, rendait les appels ambigus (essai 1-M3, erreurs CS0121). -->
     <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" ExcludeAssets="compile;runtime" PrivateAssets="all" />
     <!-- Les fichiers de winget : pris à la main ci-dessous, rien d'automatique (les .pdb). -->
-    <PackageReference Include="Microsoft.WindowsPackageManager.InProcCom" Version="1.29.280" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <!-- NU1701 : le paquet ne déclare que .NET Framework ; sans effet ici, rien n'en est
+         référencé (ExcludeAssets="all"), seuls des fichiers en sont copiés. -->
+    <PackageReference Include="Microsoft.WindowsPackageManager.InProcCom" Version="1.29.280" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" NoWarn="NU1701" />
   </ItemGroup>
 
   <PropertyGroup>

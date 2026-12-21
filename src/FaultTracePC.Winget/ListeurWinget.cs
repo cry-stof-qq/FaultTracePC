@@ -1,3 +1,5 @@
+#nullable enable   // le projet désactive les annotations pour le code généré (voir le .csproj)
+
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using Microsoft.Management.Deployment;
