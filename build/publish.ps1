@@ -18,7 +18,7 @@ param(
     [switch]$Zip,
     # Le nom de l'archive porte la version : sans elle, deux téléchargements
     # successifs deviennent indiscernables dans un dossier Téléchargements.
-    [string]$Version = '1.13.1',
+    [string]$Version = '1.14.0',
     [switch]$FrameworkDependent   # nécessite le runtime .NET Desktop sur la cible, mais ~15 Mo
 )
 
@@ -62,7 +62,7 @@ if ($manquants) {
     throw "Composants livrés mais absents de THIRD-PARTY-NOTICES.txt : $(($manquants | Sort-Object -Unique) -join ', ')"
 }
 foreach ($texte in 'MPL-2.0.txt', 'LibreHardwareMonitor-NOTICES.txt', 'DiskInfoToolkit-NOTICES.txt',
-                   'HidSharp-LICENSE.txt', 'winget-NOTICE.txt', 'dotnet-THIRD-PARTY-NOTICES.txt', 'dotnet-LICENSE.txt') {
+                   'HidSharp-LICENSE.txt', 'Mono-LICENSE.txt', 'winget-NOTICE.txt', 'dotnet-THIRD-PARTY-NOTICES.txt', 'dotnet-LICENSE.txt') {
     # Sans moteur .NET embarqué, ses deux textes n'ont pas à être livrés.
     if ($FrameworkDependent -and $texte -like 'dotnet-*') { continue }
     if (-not (Test-Path (Join-Path $out "licences\$texte"))) { throw "Texte de licence absent de la publication : licences\$texte" }

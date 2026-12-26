@@ -103,7 +103,7 @@ public static class ParkProtocol
     /// la recherche des mises à jour des logiciels contacte Internet depuis le poste, et
     /// FaultTracePC ne le fait jamais sans case cochée. Case décochée → paramètre ABSENT
     /// (pas « winget=0 ») : la demande reste celle d'avant, octet pour octet. Un poste plus
-    /// ancien ignore le paramètre et son rapport dit « non vérifié ».
+    /// ancien (1.13.1 et avant) ignore le paramètre : son rapport n'a pas de section winget.
     /// </summary>
     public static string ScanQuery(int days, AppLanguage langue, bool winget = false) =>
         $"days={days}&lang={Lang.Code(langue)}" + (winget ? $"&{ParametreWinget}=1" : "");

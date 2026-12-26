@@ -67,8 +67,13 @@ Files     : Mono.Posix.NETStandard.dll, MonoPosixHelper.dll,
             libMonoPosixHelper.dll
 Package   : Mono.Posix.NETStandard 1.0.0 (NuGet, published by Microsoft)
 Copyright : (c) Microsoft Corporation. All rights reserved.
-License   : address given by the package:
+License   : MIT (Mono runtime and class libraries); some third-party parts
+            are under BSD licenses, including minizip (Info-ZIP license)
+Notices   : licences/Mono-LICENSE.txt - Mono's license file, obtained from the
+            address given by the package and shipped unchanged:
             https://go.microsoft.com/fwlink/?linkid=869050
+            It covers the whole Mono project; the GPL parts it lists are, by
+            its own terms, build tools or libraries not shipped here.
 
 ------------------------------------------------------------------------
 4. .NET runtime, Windows Presentation Foundation, Windows Forms
