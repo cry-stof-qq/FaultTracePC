@@ -5,12 +5,96 @@ FaultTracePC itself is distributed under the MIT License
 (https://github.com/cry-stof-qq/FaultTracePC/blob/main/LICENSE).
 FaultTracePC est distribue sous licence MIT (meme adresse). Il contient les
 composants tiers ci-dessous ; leurs licences s'appliquent a ces composants.
+Les textes complets sont dans le dossier "licences", a cote de ce fichier.
 
-This product includes the third-party components listed below. Each is
-distributed under the license reproduced in its section.
+This product includes the third-party components listed below. Each keeps its
+own license. The full texts are in the "licences" folder, next to this file.
+FaultTracePC does not modify any of these components.
 
 ------------------------------------------------------------------------
-1. Windows Package Manager (winget) - in-process COM binaries
+1. Hardware sensor libraries (Mozilla Public License 2.0)
+------------------------------------------------------------------------
+
+Used by   : FaultTracePC.Monitor.exe (monitoring service)
+License   : Mozilla Public License 2.0 - licences/MPL-2.0.txt
+
+SOURCE CODE: these libraries are shipped in compiled form. Their source code is
+available free of charge, under the same license, at the addresses below (exact
+version shipped).
+CODE SOURCE : ces bibliotheques sont livrees compilees. Leur code source est
+disponible gratuitement, sous la meme licence, aux adresses ci-dessous.
+
+LibreHardwareMonitorLib 0.9.6 (LibreHardwareMonitorLib.dll)
+  Copyright : LibreHardwareMonitor
+  Source    : https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/3d331e3370efb858411f19511373eff65a218701
+  Notices   : licences/LibreHardwareMonitor-NOTICES.txt
+
+DiskInfoToolkit 1.1.2 (DiskInfoToolkit.dll)
+  Copyright : Florian K.
+  Source    : https://github.com/Blacktempel/DiskInfoToolkit/tree/25319eae5781e75bcf141e844ceab2afe94d40ea
+  Notices   : licences/DiskInfoToolkit-NOTICES.txt (code ported from
+              CrystalDiskInfo, MIT License, Copyright (c) 2008-2023 hiyohiyo)
+
+BlackSharp.Core 1.0.7 (BlackSharp.Core.dll)
+  Copyright : Copyright (c) 2025 Florian K.
+  Source    : https://github.com/Blacktempel/BlackSharp/tree/c70b735c6cec123ee8a046ac4a0bc6c606f52cf0
+
+RAMSPDToolkit-NDD 1.4.2 (RAMSPDToolkit-NDD.dll)
+  Copyright : Florian K.
+  Source    : https://github.com/Blacktempel/RAMSPDToolkit/tree/3b47b960e0830fef344624ad5e389675d5f0a1ce
+
+PawnIO.Modules (compiled modules embedded in LibreHardwareMonitorLib.dll and
+RAMSPDToolkit-NDD.dll)
+  License   : GNU Lesser General Public License 2.1 - full text in
+              licences/LibreHardwareMonitor-NOTICES.txt
+  Source    : https://github.com/namazso/PawnIO.Modules
+
+------------------------------------------------------------------------
+2. HidSharp
+------------------------------------------------------------------------
+
+Files     : HidSharp.dll
+Package   : HidSharp 2.6.4 (NuGet)
+Project   : https://software.seekye.com/hidsharp
+Copyright : Copyright 2010-2025 James F. Bellinger
+License   : Apache License 2.0 - licences/HidSharp-LICENSE.txt
+
+------------------------------------------------------------------------
+3. Mono.Posix.NETStandard
+------------------------------------------------------------------------
+
+Files     : Mono.Posix.NETStandard.dll, MonoPosixHelper.dll,
+            libMonoPosixHelper.dll
+Package   : Mono.Posix.NETStandard 1.0.0 (NuGet, published by Microsoft)
+Copyright : (c) Microsoft Corporation. All rights reserved.
+License   : address given by the package:
+            https://go.microsoft.com/fwlink/?linkid=869050
+
+------------------------------------------------------------------------
+4. .NET runtime, Windows Presentation Foundation, Windows Forms
+------------------------------------------------------------------------
+
+Files     : the .NET 10 runtime shipped with FaultTracePC (self-contained
+            application), and the Microsoft.Extensions.* and System.* packages
+Project   : https://github.com/dotnet
+Copyright : Copyright (c) .NET Foundation and Contributors
+License   : MIT - licences/dotnet-LICENSE.txt
+Notices   : licences/dotnet-THIRD-PARTY-NOTICES.txt (third-party components
+            included in .NET by Microsoft)
+
+Exceptions on Windows, as listed by Microsoft
+(https://github.com/dotnet/core/blob/main/license-information-windows.md):
+
+- coreclr.dll, PresentationNative_cor3.dll, vcruntime140_cor3.dll and
+  wpfgfx_cor3.dll are licensed under the Microsoft .NET Library License:
+  https://dotnet.microsoft.com/dotnet_library_license.htm
+- D3DCompiler_47_cor3.dll is licensed under the Windows SDK License:
+  https://learn.microsoft.com/legal/windows-sdk/license
+
+Use of these five files is subject to those Microsoft terms.
+
+------------------------------------------------------------------------
+5. Windows Package Manager (winget) - in-process COM binaries
 ------------------------------------------------------------------------
 
 Files     : WindowsPackageManager.dll
@@ -20,9 +104,9 @@ Files     : WindowsPackageManager.dll
 Package   : Microsoft.WindowsPackageManager.InProcCom 1.29.280 (NuGet)
 Project   : https://github.com/microsoft/winget-cli
 License   : MIT
-Notices   : the third-party components that Microsoft includes in these files
-            are listed in winget-NOTICE.txt (Microsoft's NOTICE.txt from the
-            same package, shipped unchanged).
+Notices   : licences/winget-NOTICE.txt (Microsoft's NOTICE.txt from the same
+            package, shipped unchanged: third-party components included by
+            Microsoft in these files)
 
 MIT License
 
@@ -47,7 +131,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------
-2. C#/WinRT
+6. C#/WinRT
 ------------------------------------------------------------------------
 
 Files     : code generated by C#/WinRT and embedded in FaultTracePC.Winget.dll

@@ -48,4 +48,26 @@
     <ProjectReference Include="..\FaultTracePC.Core\FaultTracePC.Core.csproj" />
   </ItemGroup>
 
+  <!-- LICENCES (26/12/2026) — .NET est livré avec FaultTracePC : sa licence et ses avis
+       aussi. Ils sont pris dans le paquet du moteur .NET réellement embarqué, donc toujours
+       de la bonne version, sans rien à recopier à chaque mise à jour mensuelle. Seulement à
+       la publication autonome : sinon, aucun moteur n'est livré. -->
+  <Target Name="LicencesDotNet" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_MoteurDotNet Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_DossierMoteurDotNet>@(_MoteurDotNet->'%(PackageDirectory)')</_DossierMoteurDotNet>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_DossierMoteurDotNet)\LICENSE.TXT') Or !Exists('$(_DossierMoteurDotNet)\THIRD-PARTY-NOTICES.TXT')"
+           Text="Licences de .NET introuvables dans le paquet du moteur ($(_DossierMoteurDotNet))." />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(_DossierMoteurDotNet)\LICENSE.TXT"
+                             RelativePath="licences\dotnet-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(_DossierMoteurDotNet)\THIRD-PARTY-NOTICES.TXT"
+                             RelativePath="licences\dotnet-THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
 </Project>

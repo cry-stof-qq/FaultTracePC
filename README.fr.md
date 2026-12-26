@@ -268,5 +268,10 @@ Issues et pull requests bienvenues, en français ou en anglais.
 
 [MIT](LICENSE) — utilisation, modification et redistribution libres.
 
+Les composants tiers livrés avec le logiciel (.NET, bibliothèques de capteurs,
+winget) gardent leur propre licence :
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) les liste et dit où trouver
+leur code source.
+
 Ce logiciel est fourni sans garantie. Il lit l'état du système et ne modifie
 rien sans confirmation explicite de l'utilisateur.

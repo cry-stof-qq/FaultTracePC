@@ -281,5 +281,10 @@ there is demand — an issue saying so is what makes that decision.
 [MIT](LICENSE) — free to use, modify and redistribute, including commercially
 and in schools and businesses.
 
+The third-party components shipped with the software (.NET, sensor libraries,
+winget) keep their own licences:
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) lists them and says where to
+find their source code.
+
 This software comes with no warranty. It reads system state and changes nothing
 without explicit user confirmation.

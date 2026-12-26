@@ -29,6 +29,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- LICENCES (26/12/2026) — textes des bibliothèques de capteurs, copiés tels quels de
+         leurs dépôts et de leurs paquets. Les bibliothèques sous MPL 2.0 demandent de dire où
+         est leur code source : THIRD-PARTY-NOTICES.txt le fait, version par version.
+         build/publish.ps1 s'arrête si une bibliothèque livrée n'y est pas citée. -->
+    <None Include="..\..\licences\*.txt"
+          Link="licences\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Partage du format FlightSample avec l'application -->
     <ProjectReference Include="..\FaultTracePC.Core\FaultTracePC.Core.csproj" />
   </ItemGroup>

@@ -45,6 +45,30 @@ foreach ($proj in @('FaultTracePC.App', 'FaultTracePC.Monitor', 'FaultTracePC.Cl
     }
 }
 
+# LICENCES (26/12/2026) — toute bibliothèque livrée doit être citée, avec sa version, dans
+# THIRD-PARTY-NOTICES.txt : ajouter ou mettre à jour un composant sans y penser arrête la
+# publication ici. Les paquets System.* et Microsoft.Extensions.* font partie de .NET, cité
+# en bloc. La liste vient des fichiers .deps.json, écrits par .NET à la publication.
+$avis = Get-Content (Join-Path $out 'THIRD-PARTY-NOTICES.txt') -Raw
+$manquants = @()
+foreach ($deps in Get-ChildItem $out -Filter 'FaultTracePC*.deps.json') {
+    $contenu = Get-Content $deps.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($lib in $contenu.libraries.PSObject.Properties.Name) {
+        if ($lib -match '^(FaultTracePC|runtimepack\.|System\.|Microsoft\.Extensions\.)') { continue }
+        if (-not $avis.Contains($lib.Replace('/', ' '))) { $manquants += $lib }
+    }
+}
+if ($manquants) {
+    throw "Composants livrés mais absents de THIRD-PARTY-NOTICES.txt : $(($manquants | Sort-Object -Unique) -join ', ')"
+}
+foreach ($texte in 'MPL-2.0.txt', 'LibreHardwareMonitor-NOTICES.txt', 'DiskInfoToolkit-NOTICES.txt',
+                   'HidSharp-LICENSE.txt', 'winget-NOTICE.txt', 'dotnet-THIRD-PARTY-NOTICES.txt', 'dotnet-LICENSE.txt') {
+    # Sans moteur .NET embarqué, ses deux textes n'ont pas à être livrés.
+    if ($FrameworkDependent -and $texte -like 'dotnet-*') { continue }
+    if (-not (Test-Path (Join-Path $out "licences\$texte"))) { throw "Texte de licence absent de la publication : licences\$texte" }
+}
+Write-Host 'Licences : tous les composants livrés sont cités, textes présents.' -ForegroundColor Green
+
 $size = [math]::Round((Get-ChildItem $out -Recurse | Measure-Object Length -Sum).Sum / 1MB, 1)
 Write-Host "Publication terminée : $out ($size Mo)" -ForegroundColor Green
 Write-Host "  FaultTracePC.exe          — application (interface graphique)"

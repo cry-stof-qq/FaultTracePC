@@ -90,14 +90,14 @@
          MIT, qui demande que l'avis de copyright et le texte de la licence accompagnent
          toute copie : THIRD-PARTY-NOTICES.txt (racine du dépôt) les reproduit. Le
          NOTICE.txt du paquet InProcCom (composants tiers que Microsoft a inclus dans ses
-         bibliothèques) est livré tel quel, renommé winget-NOTICE.txt pour qu'on sache de
-         quoi il parle. Les deux fichiers arrivent dans le dossier de chaque programme, donc
+         bibliothèques) est livré tel quel, dans le dossier « licences », sous le nom
+         winget-NOTICE.txt pour qu'on sache de quoi il parle. Les deux fichiers arrivent dans le dossier de chaque programme, donc
          dans l'archive portable et dans le MSI (qui reprend tout le dossier publié). -->
     <None Include="..\..\THIRD-PARTY-NOTICES.txt"
           Link="THIRD-PARTY-NOTICES.txt"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
     <None Include="$(PkgMicrosoft_WindowsPackageManager_InProcCom)\NOTICE.txt"
-          Link="winget-NOTICE.txt"
+          Link="licences\winget-NOTICE.txt"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
