@@ -165,36 +165,42 @@
                                    TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="34" Margin="0,0,0,6"
                                    ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"
                                    Text="{x:Static loc:L.ParkHint}"/>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <!-- Point 138 (constaté le 26/12/2026) : une seule rangée sans retour à la
+                             ligne coupait « Rapport du parc », à gauche, dès que la case winget
+                             était cochée. Les boutons passent maintenant à la ligne. La case, son
+                             avertissement et le bouton qu'ils concernent restent ensemble. -->
+                        <WrapPanel Grid.Row="1" HorizontalAlignment="Right">
                             <Button x:Name="BtnParkReport" Content="{x:Static loc:L.ParkReport}" Padding="12,6"
-                                    FontSize="12" Margin="0,0,8,0" Click="BtnParkReport_Click"
+                                    FontSize="12" Margin="0,0,8,4" Click="BtnParkReport_Click"
                                     ToolTip="{x:Static loc:L.ParkReportTip}"/>
                             <Button x:Name="BtnBoiteNoire" Content="{x:Static loc:L.FlightOpen}"
-                                    Padding="12,6" FontSize="12" Margin="0,0,8,0"
+                                    Padding="12,6" FontSize="12" Margin="0,0,8,4"
                                     Click="BtnBoiteNoire_Click"
                                     ToolTip="{x:Static loc:L.FlightOpenTip}"/>
                             <Button x:Name="BtnHistoriqueAlertes" Content="{x:Static loc:L.ParkHistoAlertes}"
-                                    Padding="12,6" FontSize="12" Margin="0,0,8,0"
+                                    Padding="12,6" FontSize="12" Margin="0,0,8,4"
                                     Click="BtnHistoriqueAlertes_Click"
                                     ToolTip="{x:Static loc:L.ParkHistoAlertesTip}"/>
-                            <!-- Point 15, lot 1-b2 : décochée par défaut, jamais retenue d'une ouverture
-                                 à l'autre — le poste contacte Internet. Cochée, un avertissement
-                                 reste affiché à côté tant qu'elle l'est. -->
-                            <CheckBox x:Name="ChkWingetDistant" Content="{x:Static loc:L.ParkRemoteWinget}" IsChecked="False"
-                                      VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"
-                                      Checked="ChkWingetDistant_Changed" Unchecked="ChkWingetDistant_Changed"
-                                      ToolTip="{x:Static loc:L.ParkRemoteWingetTip}"/>
-                            <TextBlock x:Name="TxtWingetInternet" Text="{x:Static loc:L.ParkRemoteWingetInternet}"
-                                       Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0"
-                                       FontSize="12" FontWeight="SemiBold" Foreground="#B35C00"
-                                       ToolTip="{x:Static loc:L.ParkRemoteWingetTip}"/>
-                            <Button x:Name="BtnRemoteScan" Content="{x:Static loc:L.ParkRemoteScan}" Padding="12,6"
-                                    FontSize="12" Margin="0,0,8,0" FontWeight="SemiBold"
-                                    Background="#2470B3" Foreground="White" BorderThickness="0"
-                                    Click="BtnRemoteScan_Click"
-                                    ToolTip="{x:Static loc:L.ParkRemoteScanTip}"/>
-                            <Button Content="{x:Static loc:L.ParkOpenReport}" Padding="12,6" FontSize="12" Click="BtnOpenReport_Click"/>
-                        </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,8,4">
+                                <!-- Point 15, lot 1-b2 : décochée par défaut, jamais retenue d'une ouverture
+                                     à l'autre — le poste contacte Internet. Cochée, un avertissement
+                                     reste affiché à côté tant qu'elle l'est. -->
+                                <CheckBox x:Name="ChkWingetDistant" Content="{x:Static loc:L.ParkRemoteWinget}" IsChecked="False"
+                                          VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"
+                                          Checked="ChkWingetDistant_Changed" Unchecked="ChkWingetDistant_Changed"
+                                          ToolTip="{x:Static loc:L.ParkRemoteWingetTip}"/>
+                                <TextBlock x:Name="TxtWingetInternet" Text="{x:Static loc:L.ParkRemoteWingetInternet}"
+                                           Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0"
+                                           FontSize="12" FontWeight="SemiBold" Foreground="#B35C00"
+                                           ToolTip="{x:Static loc:L.ParkRemoteWingetTip}"/>
+                                <Button x:Name="BtnRemoteScan" Content="{x:Static loc:L.ParkRemoteScan}" Padding="12,6"
+                                        FontSize="12" FontWeight="SemiBold"
+                                        Style="{StaticResource BoutonPrincipal}"
+                                        Click="BtnRemoteScan_Click"
+                                        ToolTip="{x:Static loc:L.ParkRemoteScanTip}"/>
+                            </StackPanel>
+                            <Button Content="{x:Static loc:L.ParkOpenReport}" Padding="12,6" FontSize="12" Margin="0,0,0,4" Click="BtnOpenReport_Click"/>
+                        </WrapPanel>
                     </Grid>
                 </Border>
               </Grid>

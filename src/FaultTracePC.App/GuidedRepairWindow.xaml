@@ -124,8 +124,8 @@
                     <Button x:Name="BtnReport" Content="{x:Static loc:L.GrOpenReport}" Padding="12,7"
                             Margin="0,0,8,0" IsEnabled="False" Click="BtnReport_Click"/>
                     <Button x:Name="BtnStart" Content="{x:Static loc:L.GrStart}" Padding="20,8" FontSize="14" FontWeight="SemiBold"
-                            Background="#27AE60" Foreground="White" BorderThickness="0"
-                            Cursor="Hand" Click="BtnStart_Click"/>
+                            Style="{StaticResource BoutonPrincipal}" Background="#27AE60"
+                            Click="BtnStart_Click"/>
                 </StackPanel>
             </Grid>
         </Border>

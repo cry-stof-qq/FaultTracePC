@@ -66,8 +66,7 @@
             <WrapPanel VerticalAlignment="Center">
                 <Button x:Name="BtnScan" Content="{x:Static loc:L.MainScan}" Padding="16,9"
                         FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6"
-                        Background="#2470B3" Foreground="White" BorderThickness="0"
-                        Cursor="Hand" Click="BtnScan_Click"/>
+                        Style="{StaticResource BoutonPrincipal}" Click="BtnScan_Click"/>
                 <Button x:Name="BtnRealtime" Content="{x:Static loc:L.MainMonitor}" Padding="14,9" Margin="12,0,0,6"
                         FontSize="13" Cursor="Hand" Click="BtnRealtime_Click"
                         ToolTip="{x:Static loc:L.MainMonitorTip}"/>
@@ -193,7 +192,7 @@
                             VerticalAlignment="Center">
                     <Button x:Name="BtnRepair" Content="{x:Static loc:L.MainRunRepair}" Padding="12,6" FontSize="12"
                             Margin="0,0,8,0" IsEnabled="False" Click="BtnRepair_Click"
-                            Background="#27AE60" Foreground="White" BorderThickness="0"
+                            Style="{StaticResource BoutonPrincipal}" Background="#27AE60"
                             ToolTip="{x:Static loc:L.MainRunRepairTip}"/>
                     <Button x:Name="BtnPdf" Content="{x:Static loc:L.MainPdf}" Padding="12,6" FontSize="12"
                             Margin="0,0,8,0" IsEnabled="False" Click="BtnPdf_Click"
