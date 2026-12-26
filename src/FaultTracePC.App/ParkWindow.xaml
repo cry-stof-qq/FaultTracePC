@@ -330,7 +330,7 @@
                                     Padding="10,5" FontSize="12" Margin="0,0,6,0" Click="BtnInvRienCocher_Click"/>
                             <Button x:Name="BtnInvVerifier" Content="{x:Static loc:L.ParkInvVerify}"
                                     Padding="12,6" FontSize="12" FontWeight="SemiBold"
-                                    Background="#2470B3" Foreground="White" BorderThickness="0"
+                                    Style="{StaticResource BoutonPrincipal}"
                                     Click="BtnInvVerifier_Click"
                                     ToolTip="{x:Static loc:L.ParkInvVerifyTip}"/>
                             <!-- Point 88, lot 3 : réveiller les postes cochés, sans rien déployer. -->
@@ -343,7 +343,7 @@
                                       FontSize="12" ToolTip="{x:Static loc:L.ParkInvParkModeTip}"/>
                             <Button x:Name="BtnInvDeployer" Content="{x:Static loc:L.ParkInvDeploy}"
                                     Padding="12,6" FontSize="12" FontWeight="SemiBold"
-                                    Background="#B33A3A" Foreground="White" BorderThickness="0"
+                                    Style="{StaticResource BoutonPrincipal}" Background="#B33A3A"
                                     Click="BtnInvDeployer_Click"
                                     ToolTip="{x:Static loc:L.ParkInvDeployTip}"/>
                         </StackPanel>

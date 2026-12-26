@@ -71,8 +71,8 @@
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <TextBlock x:Name="TxtStatus" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="12" Foreground="#44546A"/>
-            <Button Content="{x:Static loc:L.NetApply}" Padding="16,7" FontWeight="SemiBold" Background="#2470B3" Foreground="White"
-                    BorderThickness="0" Click="BtnApply_Click"/>
+            <Button Content="{x:Static loc:L.NetApply}" Padding="16,7" FontWeight="SemiBold" Style="{StaticResource BoutonPrincipal}"
+                    Click="BtnApply_Click"/>
             <Button Content="{x:Static loc:L.NetClose}" Padding="16,7" Margin="8,0,0,0" Click="BtnClose_Click"/>
         </StackPanel>
     </Grid>

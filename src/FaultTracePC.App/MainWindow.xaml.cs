@@ -143,7 +143,7 @@ public partial class MainWindow : Window
         _tray.BalloonTipClicked += (_, _) => RestoreFromTray();
 
         var menu = new System.Windows.Forms.ContextMenuStrip();
-        menu.Items.Add("Ouvrir FaultTracePC", null, (_, _) => RestoreFromTray());
+        menu.Items.Add(Lang.T("Ouvrir FaultTracePC", "Open FaultTracePC"), null, (_, _) => RestoreFromTray());
         menu.Items.Add(Lang.T("Quitter (la surveillance continue)", "Quit (monitoring carries on)"), null, (_, _) => CloseFromTray(stopService: false));
         menu.Items.Add(Lang.T("Tout arrêter (surveillance comprise) et quitter", "Stop everything (monitoring included) and quit"), null, (_, _) => CloseFromTray(stopService: true));
         _tray.ContextMenuStrip = menu;

@@ -29,7 +29,7 @@
                                    Text="{x:Static loc:L.ToolBeforeText}"/>
                         <WrapPanel>
                             <Button Content="{x:Static loc:L.ToolRestorePoint}" Padding="10,6" Margin="0,0,8,4"
-                                    FontWeight="SemiBold" Background="#2470B3" Foreground="White" BorderThickness="0"
+                                    FontWeight="SemiBold" Style="{StaticResource BoutonPrincipal}"
                                     Click="BtnRestorePoint_Click"
                                     ToolTip="{x:Static loc:L.ToolRestorePointTip}"/>
                             <Button Content="{x:Static loc:L.ToolOpenRestore}" Padding="10,6" Margin="0,0,8,4"

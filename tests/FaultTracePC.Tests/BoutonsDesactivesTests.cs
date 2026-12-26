@@ -41,4 +41,35 @@ public class BoutonsDesactivesTests
         Assert.NotEqual(0, examines);
         Assert.Empty(fautifs);
     }
+
+    /// <summary>
+    /// Même défaut au SURVOL (capture du 26/12/2026) : le bouton ordinaire de Windows devient
+    /// bleu clair sous la souris, et un texte blanc y disparaît. Aucun bouton ne fixe donc son
+    /// texte en blanc lui-même, ni dans le XAML ni dans le code.
+    /// </summary>
+    [Fact]
+    public void Aucun_bouton_ne_fixe_lui_meme_son_texte_en_blanc()
+    {
+        var fautifs = Directory.EnumerateFiles(DossierApp(), "*.xaml")
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), "<Button\\b[^>]*Foreground=\"White\"")
+                .Select(m => $"{Path.GetFileName(f)} : {m.Value}"))
+            .Concat(Directory.EnumerateFiles(DossierApp(), "*.cs")
+                .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\bBtn\w+\.Foreground\s*=.*White")
+                    .Select(m => $"{Path.GetFileName(f)} : {m.Value}")))
+            .ToList();
+
+        Assert.Empty(fautifs);
+    }
+
+    /// <summary>L'avertissement Internet reste collé à sa case quand la fenêtre passe à la ligne.</summary>
+    [Theory]
+    [InlineData("ChkDeep", "TxtDeepInternet")]
+    [InlineData("ChkWinget", "TxtWingetInternet")]
+    [InlineData("ChkUpdateStartup", "TxtStartupInternet")]
+    public void L_avertissement_Internet_est_dans_le_meme_bloc_que_sa_case(string caseACocher, string mention)
+    {
+        var xaml = File.ReadAllText(Path.Combine(DossierApp(), "MainWindow.xaml"));
+        Assert.Contains(Regex.Matches(xaml, "<StackPanel Orientation=\"Horizontal\">(.*?)</StackPanel>", RegexOptions.Singleline),
+            m => m.Value.Contains($"x:Name=\"{caseACocher}\"") && m.Value.Contains($"x:Name=\"{mention}\""));
+    }
 }
