@@ -35,7 +35,7 @@
                          redémarrage, et prétendre le contraire serait mentir. -->
                     <Button x:Name="BtnLang" Content="FR" MinWidth="34" Height="30"
                             FontSize="12" FontWeight="Bold" Cursor="Hand" Margin="0,0,8,0"
-                            Background="#2470B3" Foreground="White" BorderThickness="0"
+                            Style="{StaticResource BoutonPrincipal}"
                             Click="BtnLang_Click" ToolTip="{x:Static loc:L.LangTip}">
                         <Button.ContextMenu>
                             <ContextMenu x:Name="MnuLang">
@@ -53,8 +53,8 @@
                          signale un problème, et jusqu'ici invisible depuis l'interface. -->
                     <Button x:Name="BtnAbout" Content="?" Width="30" Height="30"
                             FontSize="15" FontWeight="Bold" Cursor="Hand"
-                            Background="#2470B3" Foreground="White"
-                            BorderThickness="0" Click="BtnAbout_Click"
+                            Style="{StaticResource BoutonPrincipal}"
+                            Click="BtnAbout_Click"
                             ToolTip="{x:Static loc:L.MainAboutTip}"/>
                 </StackPanel>
             </Grid>
@@ -81,7 +81,7 @@
                         ToolTip="{x:Static loc:L.MainFleetTip}"/>
                 <Button x:Name="BtnGuided" Content="{x:Static loc:L.MainGuided}" Padding="14,9" Margin="12,0,0,6"
                         FontSize="13" Cursor="Hand" Click="BtnGuided_Click"
-                        Background="#7D3C98" Foreground="White" BorderThickness="0"
+                        Style="{StaticResource BoutonPrincipal}" Background="#7D3C98"
                         ToolTip="{x:Static loc:L.MainGuidedTip}"/>
                 <Button x:Name="BtnToolbox" Content="{x:Static loc:L.MainTools}" Padding="14,9" Margin="12,0,0,6"
                         FontSize="13" Cursor="Hand" Click="BtnToolbox_Click"
@@ -94,25 +94,31 @@
                 </ComboBox>
                 <CheckBox x:Name="ChkDrivers" Content="{x:Static loc:L.MainDriverInventory}" IsChecked="True"
                           VerticalAlignment="Center" Margin="18,0,0,6"/>
-                <CheckBox x:Name="ChkDeep" Content="{x:Static loc:L.MainDeepAnalysis}" IsChecked="True"
-                          VerticalAlignment="Center" Margin="12,0,0,6"
-                          Checked="ChkDeep_Changed" Unchecked="ChkDeep_Changed"
-                          ToolTip="{x:Static loc:L.MainDeepAnalysisTip}"/>
-                <!-- Point 140 : la case est cochée au départ, l'avertissement est donc visible. -->
-                <TextBlock x:Name="TxtDeepInternet" Text="{x:Static loc:L.MainDeepInternet}"
-                           VerticalAlignment="Center" Margin="6,0,0,6"
-                           FontWeight="SemiBold" Foreground="#B35C00"
-                           ToolTip="{x:Static loc:L.MainDeepAnalysisTip}"/>
+                <!-- Case et avertissement dans un même bloc : au retour à la ligne, la mention
+                     passait seule à la ligne suivante, devant une autre case (26/12/2026). -->
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="ChkDeep" Content="{x:Static loc:L.MainDeepAnalysis}" IsChecked="True"
+                              VerticalAlignment="Center" Margin="12,0,0,6"
+                              Checked="ChkDeep_Changed" Unchecked="ChkDeep_Changed"
+                              ToolTip="{x:Static loc:L.MainDeepAnalysisTip}"/>
+                    <!-- Point 140 : la case est cochée au départ, l'avertissement est donc visible. -->
+                    <TextBlock x:Name="TxtDeepInternet" Text="{x:Static loc:L.MainDeepInternet}"
+                               VerticalAlignment="Center" Margin="6,0,0,6"
+                               FontWeight="SemiBold" Foreground="#B35C00"
+                               ToolTip="{x:Static loc:L.MainDeepAnalysisTip}"/>
+                </StackPanel>
                 <!-- Point 15, lot 1d : décochée par défaut — winget contacte Internet. -->
-                <CheckBox x:Name="ChkWinget" Content="{x:Static loc:L.MainSoftwareUpdates}" IsChecked="False"
-                          VerticalAlignment="Center" Margin="12,0,0,6"
-                          Checked="ChkWinget_Changed" Unchecked="ChkWinget_Changed"
-                          ToolTip="{x:Static loc:L.MainSoftwareUpdatesTip}"/>
-                <!-- Avertissement Internet (21/12/2026) : visible tant que la case est cochée. -->
-                <TextBlock x:Name="TxtWingetInternet" Text="{x:Static loc:L.MainWingetInternet}"
-                           Visibility="Collapsed" VerticalAlignment="Center" Margin="6,0,0,6"
-                           FontWeight="SemiBold" Foreground="#B35C00"
-                           ToolTip="{x:Static loc:L.MainSoftwareUpdatesTip}"/>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="ChkWinget" Content="{x:Static loc:L.MainSoftwareUpdates}" IsChecked="False"
+                              VerticalAlignment="Center" Margin="12,0,0,6"
+                              Checked="ChkWinget_Changed" Unchecked="ChkWinget_Changed"
+                              ToolTip="{x:Static loc:L.MainSoftwareUpdatesTip}"/>
+                    <!-- Avertissement Internet (21/12/2026) : visible tant que la case est cochée. -->
+                    <TextBlock x:Name="TxtWingetInternet" Text="{x:Static loc:L.MainWingetInternet}"
+                               Visibility="Collapsed" VerticalAlignment="Center" Margin="6,0,0,6"
+                               FontWeight="SemiBold" Foreground="#B35C00"
+                               ToolTip="{x:Static loc:L.MainSoftwareUpdatesTip}"/>
+                </StackPanel>
             </WrapPanel>
         </Border>
 
@@ -184,15 +190,17 @@
                     <Button x:Name="BtnUpdate" Content="{x:Static loc:L.MainCheckUpdates}" FontSize="11" Padding="8,3"
                             Margin="14,2,0,2" VerticalAlignment="Center" Click="BtnUpdate_Click"
                             ToolTip="{x:Static loc:L.MainCheckUpdatesTip}"/>
-                    <CheckBox x:Name="ChkUpdateStartup" Content="{x:Static loc:L.MainAtStartup}" FontSize="11" Margin="8,2,0,2"
-                              VerticalAlignment="Center" Foreground="#6B7C91"
-                              Checked="ChkUpdateStartup_Changed" Unchecked="ChkUpdateStartup_Changed"
-                              ToolTip="{x:Static loc:L.MainAtStartupTip}"/>
-                    <!-- Avertissement Internet (21/12/2026) : visible tant que la case est cochée. -->
-                    <TextBlock x:Name="TxtStartupInternet" Text="{x:Static loc:L.MainAtStartupInternet}" FontSize="11"
-                               Visibility="Collapsed" VerticalAlignment="Center" Margin="6,2,0,2"
-                               FontWeight="SemiBold" Foreground="#B35C00"
-                               ToolTip="{x:Static loc:L.MainAtStartupTip}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="ChkUpdateStartup" Content="{x:Static loc:L.MainAtStartup}" FontSize="11" Margin="8,2,0,2"
+                                  VerticalAlignment="Center" Foreground="#6B7C91"
+                                  Checked="ChkUpdateStartup_Changed" Unchecked="ChkUpdateStartup_Changed"
+                                  ToolTip="{x:Static loc:L.MainAtStartupTip}"/>
+                        <!-- Avertissement Internet (21/12/2026) : visible tant que la case est cochée. -->
+                        <TextBlock x:Name="TxtStartupInternet" Text="{x:Static loc:L.MainAtStartupInternet}" FontSize="11"
+                                   Visibility="Collapsed" VerticalAlignment="Center" Margin="6,2,0,2"
+                                   FontWeight="SemiBold" Foreground="#B35C00"
+                                   ToolTip="{x:Static loc:L.MainAtStartupTip}"/>
+                    </StackPanel>
                 </WrapPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                             VerticalAlignment="Center">

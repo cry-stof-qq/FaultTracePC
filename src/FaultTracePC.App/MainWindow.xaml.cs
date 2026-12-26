@@ -181,24 +181,21 @@ public partial class MainWindow : Window
                 case MonitorState.Running:
                     BtnRealtime.Content = Lang.T("📡  Surveillance : ACTIVE", "📡  Monitoring: ACTIVE");
                     BtnRealtime.Background = new SolidColorBrush(Color.FromRgb(0x27, 0xAE, 0x60));
-                    BtnRealtime.Foreground = System.Windows.Media.Brushes.White;
-                    BtnRealtime.BorderThickness = new Thickness(0);
+                    BtnRealtime.Style = (Style)FindResource("BoutonPrincipal"); // texte blanc lisible au survol
                     BtnRealtime.FontWeight = FontWeights.SemiBold;
                     break;
 
                 case MonitorState.Stopped:
                     BtnRealtime.Content = Lang.T("📡  Surveillance : ARRÊTÉE", "📡  Monitoring: STOPPED");
                     BtnRealtime.Background = new SolidColorBrush(Color.FromRgb(0xE6, 0x7E, 0x22));
-                    BtnRealtime.Foreground = System.Windows.Media.Brushes.White;
-                    BtnRealtime.BorderThickness = new Thickness(0);
+                    BtnRealtime.Style = (Style)FindResource("BoutonPrincipal"); // texte blanc lisible au survol
                     BtnRealtime.FontWeight = FontWeights.SemiBold;
                     break;
 
                 default: // non installée : apparence neutre d'origine
                     BtnRealtime.Content = Lang.T("📡  Surveillance temps réel", "📡  Real-time monitoring");
                     BtnRealtime.ClearValue(BackgroundProperty);
-                    BtnRealtime.ClearValue(ForegroundProperty);
-                    BtnRealtime.ClearValue(BorderThicknessProperty);
+                    BtnRealtime.ClearValue(StyleProperty);
                     BtnRealtime.FontWeight = FontWeights.Normal;
                     break;
             }

@@ -172,7 +172,7 @@ Trouvés en testant la 1.2.3 aujourd'hui.
 | 138 | **Boutons de la console coupés quand la case winget est cochée ; boutons désactivés illisibles** | constaté le 26/12/2026 sur une capture de l'auteur (1.14.0) ; défauts constatés, **écrit le 26/12/2026** ; part dans la prochaine version ; voir la section du point 138 |
 | 139 | **palisser.fr dit que FaultTracePC ne relève aucun nom d'utilisateur ; c'est faux depuis la 1.12.0** | constaté le 26/12/2026 en relisant les articles 30 et 31 ; **corrigé en ligne le 26/12/2026** (go de l'auteur) ; relecture complète des articles 30 à 33 faite le même jour : **toutes les corrections publiées le 26/12/2026**, README compris (go de l'auteur) ; voir la section du point 139 |
 | 140 | **L'analyse profonde (WinDbg) contacte Internet sans le dire** | constaté dans le code le 26/12/2026 ; case cochée par défaut ; **écrit le 26/12/2026** (go de l'auteur), part dans la prochaine version ; voir la section du point 140 |
-| 141 | **Les rapports copiés dans ProgramData sont lisibles par tous les utilisateurs du poste** | mesuré le 26/12/2026 (`icacls`) ; **écrit le 26/12/2026** (go de l'auteur), **essai à faire avant publication** ; voir la section du point 141 |
+| 141 | **Les rapports copiés dans ProgramData sont lisibles par tous les utilisateurs du poste** | mesuré le 26/12/2026 (`icacls`) ; **écrit le 26/12/2026** (go de l'auteur) ; **droits mesurés corrects le jour même** sur un poste déjà installé ; reste le diagnostic à distance à refaire avec le paquet avant publication ; voir la section du point 141 |
 
 ## 4. Repris — et une dépendance découverte
 
@@ -3488,7 +3488,7 @@ Oublié le 21/12/2026, quand la règle « tout ce qui contacte Internet le dit �
 
 ---
 
-## Point 141 — les rapports copiés dans ProgramData sont lisibles par tous — MESURÉ et ÉCRIT le 26/12/2026, essai à faire
+## Point 141 — les rapports copiés dans ProgramData sont lisibles par tous — MESURÉ et ÉCRIT le 26/12/2026, essai commencé
 
 `icacls` sur `C:\ProgramData\FaultTracePC\Reports` d'un poste installé : le groupe Utilisateurs peut lire (RX) et créer des fichiers (WD, AD), droits hérités de ProgramData. Une autre personne qui ouvre une session sur le même poste peut donc lire les rapports. Seul `remote.json` est protégé (1.5.0). Mesuré sur un seul poste ; les droits étant hérités, les autres devraient être dans le même cas.
 
@@ -3499,6 +3499,8 @@ Oublié le 21/12/2026, quand la règle « tout ce qui contacte Internet le dit �
 **Trouvé en écrivant** : avec la version portable, le service de surveillance s'exécute depuis `C:\ProgramData\FaultTracePC\Service`, sous le compte système. Un utilisateur ordinaire pouvait y déposer un fichier que le service aurait pu charger. Le programme d'installation n'est pas concerné (Program Files). Corrigé dans le même lot : dossier protégé AVANT la copie, sinon le service n'est pas installé ; ancien contenu vidé avant de recopier.
 
 **Conséquence** : ouvrir `C:\ProgramData\FaultTracePC` ou `erreurs.log` hors du logiciel demande désormais les droits d'administrateur. **Limite** : un dossier créé par un utilisateur avant l'installation lui appartient encore, et le propriétaire d'un dossier peut en changer les droits.
+
+**Essai du 26/12/2026, sur un poste déjà installé en 1.14.0** : compilation sans erreur, 1 240 tests sur 1 240 dans une session administrateur. Après l'ouverture de l'application compilée, `icacls` sur `Reports` ne montre plus que le système et les administrateurs, en droits hérités du dossier parent : les fichiers déjà présents sont donc couverts. Le service, encore en 1.14.0, répondait toujours à la console. **Reste** : un diagnostic à distance avec le paquet de la prochaine version, et la surveillance installée depuis l'archive ZIP.
 
 **Pas vérifié par Claude** : les droits de Windows ne se testent pas dans son environnement, et la partie WPF ne s'y compile pas. Les deux tests qui relisent les droits du dossier ne comptent que dans une session administrateur ; ailleurs ils passent sans rien vérifier.
 
@@ -3511,6 +3513,8 @@ Oublié le 21/12/2026, quand la règle « tout ce qui contacte Internet le dit �
 2. **« Lancer un diagnostic à distance » devient illisible pendant le diagnostic** : texte blanc sur fond presque blanc. Même défaut que celui du 23/10/2026 (point 116), corrigé alors dans une seule fenêtre. Trois autres boutons l'avaient : « Lancer la réparation » et « Analyser cette machine » (fenêtre principale), le bouton de départ de la réparation guidée.
 
 **Écrit** : `ParkWindow.xaml` — les boutons passent à la ligne quand la place manque ; la case, son avertissement et son bouton restent ensemble. `MainWindow.xaml`, `GuidedRepairWindow.xaml`, `ParkWindow.xaml` — les quatre boutons prennent le style existant `BoutonPrincipal` (gris, texte foncé, quand ils sont désactivés). `BoutonsDesactivesTests.cs` (1 test) : un bouton qui peut être désactivé ne fixe pas son texte en blanc ; vérifié qu'il échoue sur les fichiers d'avant. Vérifié chez Claude : 146 tests du banc réduit, fichiers d'écran bien formés ; l'affichage lui-même se vérifie chez l'auteur.
+
+**Suite, constatée le 26/12/2026 sur une autre capture de l'auteur** : le bouton « Surveillance : ACTIVE », sous la souris, était blanc sur bleu clair, illisible. C'est le survol ordinaire de Windows ; tous les boutons à texte blanc sans le style `BoutonPrincipal` étaient touchés. Corrigé : langue, « ? », surveillance, « Je ne sais pas ce que j'ai », Vérifier, Déployer, Appliquer (réseau), point de restauration. Chacun garde sa couleur. Sur la même capture, l'avertissement Internet de l'analyse WinDbg (point 140) passait seul à la ligne suivante, devant la case winget : case et avertissement sont maintenant dans un même bloc. Gardes ajoutées dans `BoutonsDesactivesTests.cs`.
 
 ---
 
