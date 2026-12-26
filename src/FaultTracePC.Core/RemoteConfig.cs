@@ -43,8 +43,28 @@ public sealed class RemoteConfig
         return new RemoteConfig();
     }
 
+    /// <summary>
+    /// POINT 141 — crée C:\ProgramData\FaultTracePC si besoin et le réserve au compte
+    /// système et aux administrateurs. Appelé au démarrage du service et de l'application,
+    /// et avant chaque écriture d'un rapport : un poste déjà installé est corrigé dès sa mise
+    /// à jour. Ne lève jamais ; un échec part dans erreurs.log.
+    /// </summary>
+    public static bool ProtegerLeDossier()
+    {
+        try
+        {
+            Directory.CreateDirectory(BaseDir);
+            if (FileProtection.IsFolderRestricted(BaseDir)) return true;
+            if (FileProtection.RestrictFolderToSystemAndAdministrators(BaseDir, out var erreur)) return true;
+            ErrorLog.Write("RemoteConfig.ProtegerLeDossier/ACL", erreur);
+        }
+        catch (Exception ex) { ErrorLog.Write("RemoteConfig.ProtegerLeDossier", ex); }
+        return false;
+    }
+
     public void Save()
     {
+        ProtegerLeDossier();
         Directory.CreateDirectory(BaseDir);
         File.WriteAllText(ConfigPath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
 

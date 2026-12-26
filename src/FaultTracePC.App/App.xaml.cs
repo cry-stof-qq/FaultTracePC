@@ -45,6 +45,7 @@ public partial class App : Application
         // mauvaise, et une fenêtre déjà construite ne se retraduit pas toute
         // seule.
         Lang.Initialize(e.Args);
+        RemoteConfig.ProtegerLeDossier(); // point 141
         base.OnStartup(e);
     }
 

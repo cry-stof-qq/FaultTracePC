@@ -49,8 +49,8 @@ public static class L
         "Master console: live state and reports of all your client machines.");
     public static string MainGuided => Lang.T("🧭  Je ne sais pas ce que j'ai", "🧭  I don't know what's wrong with it");
     public static string MainGuidedTip => Lang.T(
-        "Assistant guidé : point de restauration, analyse, réparations sans risque, puis vérification. Une conclusion en une phrase, et les actions qui demandent ton accord proposées une par une.",
-        "Guided assistant: restore point, analysis, risk-free repairs, then a re-check. One sentence of conclusion, and the actions needing your agreement offered one at a time.");
+        "Assistant guidé : point de restauration, analyse, réparations sans risque, puis vérification. Une conclusion en une phrase, et les actions qui demandent ton accord proposées une par une. Peut contacter Internet : Windows télécharge des fichiers sains si son image est abîmée, et l'analyse d'un écran bleu par WinDbg télécharge les symboles de Microsoft.",
+        "Guided assistant: restore point, analysis, risk-free repairs, then a re-check. One sentence of conclusion, and the actions needing your agreement offered one at a time. May contact the Internet: Windows downloads healthy files if its image is damaged, and the WinDbg analysis of a blue screen downloads Microsoft symbols.");
     public static string MainTools => Lang.T("🧰  Outils", "🧰  Tools");
     public static string MainToolsTip => Lang.T(
         "Boîte à outils de réparation : désinstaller une mise à jour Windows, réinitialiser Windows Update, sfc/DISM/chkdsk, diagnostic mémoire… à un clic, dans une fenêtre PowerShell visible.",
@@ -64,8 +64,11 @@ public static class L
     // Libellé cité par le rapport et par le moteur de règles — voir docs/GLOSSAIRE_EN.md.
     public static string MainDeepAnalysis => Lang.T("Analyse profonde (WinDbg)", "Deep analysis (WinDbg)");
     public static string MainDeepAnalysisTip => Lang.T(
-        "Exécute !analyze -v sur les 5 derniers dumps via CDB pour nommer le pilote fautif. Nécessite WinDbg (winget install Microsoft.WinDbg) ; ignoré proprement s'il est absent.",
-        "Runs !analyze -v on the last 5 dumps through CDB to name the faulting driver. Requires WinDbg (winget install Microsoft.WinDbg); skipped cleanly if absent.");
+        "Exécute !analyze -v sur les 5 derniers dumps via CDB pour nommer le pilote fautif. Nécessite WinDbg (winget install Microsoft.WinDbg) ; ignoré proprement s'il est absent. Contacte Internet (Microsoft) pour télécharger les symboles, des fichiers qui servent à nommer le pilote.",
+        "Runs !analyze -v on the last 5 dumps through CDB to name the faulting driver. Requires WinDbg (winget install Microsoft.WinDbg); skipped cleanly if absent. Contacts the Internet (Microsoft) to download the symbols, files used to name the driver.");
+    // Point 140 (26/12/2026) : oubliée le 21/12. « peut » : sans WinDbg ou sans écran bleu à
+    // analyser, rien n'est contacté.
+    public static string MainDeepInternet => Lang.T("🌐 peut contacter Internet (Microsoft)", "🌐 may contact the Internet (Microsoft)");
 
     // Point 15, lot 1d : la case qui autorise winget à contacter Internet.
     public static string MainSoftwareUpdates => Lang.T("Mises à jour des logiciels (winget)", "Software updates (winget)");
@@ -82,16 +85,16 @@ public static class L
 
     public static string MainCheckUpdates => Lang.T("🔄 Vérifier les mises à jour", "🔄 Check for updates");
     public static string MainCheckUpdatesTip => Lang.T(
-        "Interroge la page des versions publiées sur GitHub. FaultTracePC ne télécharge et n'installe jamais rien tout seul : il te dit ce qui existe, tu décides. Contacte Internet.",
-        "Queries the published releases page on GitHub. FaultTracePC never downloads or installs anything by itself: it tells you what exists, you decide. Contacts the Internet.");
+        "Interroge la page des versions publiées sur GitHub. FaultTracePC n'installe jamais rien tout seul : il te dit ce qui existe, tu décides. Contacte Internet.",
+        "Queries the published releases page on GitHub. FaultTracePC never installs anything by itself: it tells you what exists, you decide. Contacts the Internet.");
     // Point 15, avertissement Internet (validé par l'auteur le 21/12/2026) : mentions affichées
     // à côté d'une case tant qu'elle est cochée.
     public static string MainAtStartupInternet => Lang.T("🌐 contactera Internet (GitHub)", "🌐 will contact the Internet (GitHub)");
     public static string MainWingetInternet => Lang.T("🌐 contactera Internet", "🌐 will contact the Internet");
     public static string MainAtStartup => Lang.T("au démarrage", "at startup");
     public static string MainAtStartupTip => Lang.T(
-        "Décoché par défaut : sans cette case, FaultTracePC ne contacte jamais Internet de lui-même. À laisser décoché sur un poste d'établissement si les sorties réseau sont contrôlées.",
-        "Unticked by default: without this box, FaultTracePC never contacts the Internet on its own. Leave it unticked on a managed machine if outbound traffic is controlled.");
+        "Décoché par défaut : sans cette case, FaultTracePC ne cherche jamais de nouvelle version de lui-même. À laisser décoché sur un poste d'établissement si les sorties réseau sont contrôlées.",
+        "Unticked by default: without this box, FaultTracePC never looks for a new version on its own. Leave it unticked on a managed machine if outbound traffic is controlled.");
 
     public static string MainRunRepair => Lang.T("🛠  Lancer la réparation", "🛠  Run the repair");
     public static string MainRunRepairTip => Lang.T(
@@ -217,8 +220,8 @@ public static class L
                                                    "DISM /Online /Cleanup-Image /ScanHealth (~5 min, read-only).");
     public static string ToolDismRestore => Lang.T("🔧 DISM — réparer l'image Windows", "🔧 DISM — repair the Windows image");
     public static string ToolDismRestoreTip => Lang.T(
-        "DISM /Online /Cleanup-Image /RestoreHealth (~15 min, télécharge les fichiers sains — à faire AVANT sfc si sfc échoue).",
-        "DISM /Online /Cleanup-Image /RestoreHealth (~15 min, downloads the healthy files — do this BEFORE sfc if sfc fails).");
+        "DISM /Online /Cleanup-Image /RestoreHealth (~15 min, télécharge les fichiers sains — à faire AVANT sfc si sfc échoue). Contacte Internet (Windows Update).",
+        "DISM /Online /Cleanup-Image /RestoreHealth (~15 min, downloads the healthy files — do this BEFORE sfc if sfc fails). Contacts the Internet (Windows Update).");
     public static string ToolCheckDisk => Lang.T("💽 Vérifier le disque système (lecture seule)",
                                                  "💽 Check the system drive (read-only)");
     public static string ToolCheckDiskTip => Lang.T("Repair-Volume -Scan sur C: — sans redémarrage.",
@@ -403,8 +406,11 @@ public static class L
         "Generates an HTML page summarising the state of every machine (printable, shareable).");
     public static string ParkRemoteScan => Lang.T("🩺 Lancer un diagnostic à distance", "🩺 Run a remote diagnosis");
     public static string ParkRemoteScanTip => Lang.T(
-        "Déclenche un scan complet sur la machine sélectionnée puis ouvre son rapport HTML. Peut prendre plusieurs minutes.",
-        "Triggers a full scan on the selected machine then opens its HTML report. Can take several minutes.");
+        "Déclenche un scan complet sur la machine sélectionnée puis ouvre son rapport HTML. Peut prendre plusieurs minutes. Si WinDbg est installé sur le poste, l'analyse d'un écran bleu contacte Internet (Microsoft).",
+        "Triggers a full scan on the selected machine then opens its HTML report. Can take several minutes. If WinDbg is installed on the machine, analysing a blue screen contacts the Internet (Microsoft).");
+    public static string ParkRemoteScanDeepLine => Lang.T(
+        "\n\nAnalyse des écrans bleus : si WinDbg est installé sur le poste, celui-ci contactera Internet (Microsoft) pour télécharger les symboles.",
+        "\n\nBlue screen analysis: if WinDbg is installed on the machine, it will contact the Internet (Microsoft) to download the symbols.");
     public static string ParkOpenReport => Lang.T("📄 Ouvrir le dernier rapport", "📄 Open the last report");
 
     // Point 15, lot 1-b2 : la case de la console pour la recherche winget à distance.

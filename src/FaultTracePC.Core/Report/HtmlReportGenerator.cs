@@ -109,6 +109,7 @@ public static class HtmlReportGenerator
         // Copie vers le dossier partagé (servi par l'API du mode Client) — best effort.
         try
         {
+            RemoteConfig.ProtegerLeDossier(); // point 141 : le rapport n'est pas pour tout le poste
             Directory.CreateDirectory(RemoteConfig.SharedReportsDir);
             File.Copy(path, Path.Combine(RemoteConfig.SharedReportsDir, Path.GetFileName(path)), overwrite: true);
         }

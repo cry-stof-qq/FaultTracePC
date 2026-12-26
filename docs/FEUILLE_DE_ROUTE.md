@@ -170,9 +170,9 @@ Trouvés en testant la 1.2.3 aujourd'hui.
 | 136 | **Un plantage daté du redémarrage au lieu du moment où il s'est produit** (écran bleu connu seulement par l'événement Kernel-Power 41 ; début d'une longue période éteinte pris au démarrage précédent) | constaté le 14/12/2026 sur un portable du parc, relevé par Claude Team, vérifié par Claude ; proposé, **go attendu** ; voir la section du point 136 |
 | 137 | **Le rapport tait les logiciels épinglés dans winget** | constaté et **écrit le 20/12/2026**, publié en 1.14.0 ; voir la section du point 137 |
 | 138 | **Boutons de la console coupés quand la case winget est cochée ; boutons désactivés illisibles** | constaté le 26/12/2026 sur une capture de l'auteur (1.14.0) ; défauts constatés, **écrit le 26/12/2026** ; part dans la prochaine version ; voir la section du point 138 |
-| 139 | **palisser.fr dit que FaultTracePC ne relève aucun nom d'utilisateur ; c'est faux depuis la 1.12.0** | constaté le 26/12/2026 en relisant les articles 30 et 31 ; **corrigé en ligne le 26/12/2026** (go de l'auteur) ; relecture complète des articles 30 à 33 faite le même jour : **une seule liste de corrections proposée, décision attendue** ; voir la section du point 139 |
-| 140 | **L'analyse profonde (WinDbg) contacte Internet sans le dire** | constaté dans le code le 26/12/2026 ; case cochée par défaut ; **décision attendue** ; voir la section du point 140 |
-| 141 | **Les rapports copiés dans ProgramData sont lisibles par tous les utilisateurs du poste** | mesuré le 26/12/2026 (`icacls`) ; **décision attendue** ; voir la section du point 141 |
+| 139 | **palisser.fr dit que FaultTracePC ne relève aucun nom d'utilisateur ; c'est faux depuis la 1.12.0** | constaté le 26/12/2026 en relisant les articles 30 et 31 ; **corrigé en ligne le 26/12/2026** (go de l'auteur) ; relecture complète des articles 30 à 33 faite le même jour : **toutes les corrections publiées le 26/12/2026**, README compris (go de l'auteur) ; voir la section du point 139 |
+| 140 | **L'analyse profonde (WinDbg) contacte Internet sans le dire** | constaté dans le code le 26/12/2026 ; case cochée par défaut ; **écrit le 26/12/2026** (go de l'auteur), part dans la prochaine version ; voir la section du point 140 |
+| 141 | **Les rapports copiés dans ProgramData sont lisibles par tous les utilisateurs du poste** | mesuré le 26/12/2026 (`icacls`) ; **écrit le 26/12/2026** (go de l'auteur), **essai à faire avant publication** ; voir la section du point 141 |
 
 ## 4. Repris — et une dépendance découverte
 
@@ -3463,18 +3463,20 @@ Les articles 30 et 31 de palisser.fr (« Données personnelles » / « Personal 
 1. **D'autres journaux notent l'utilisateur.** Le script de réparation et le script de déploiement ouvrent une transcription PowerShell (`Start-Transcript`), et PowerShell écrit le nom de l'utilisateur dans l'en-tête. Constaté sur un vrai `Reparation_log_*.txt` ; pour le déploiement, déduit du code, pas constaté sur un fichier. **Proposé**, à la place de la phrase sur le seul journal des mises à jour : « Les journaux des mises à jour Windows, des réparations et du déploiement, des fichiers à part, notent aussi le nom de l'utilisateur. »
 2. **« Où cela vit. Dans votre dossier Documents, et nulle part ailleurs. » est faux.** `HtmlReportGenerator.WriteToDisk` copie chaque rapport dans `C:\ProgramData\FaultTracePC\Reports`, que le mode Client soit actif ou non ; la surveillance écrit son journal dans `C:\ProgramData\FaultTracePC\Flight`, avec des messages de Windows coupés à 220 caractères ; la console range dans le dossier temporaire de l'administrateur le rapport récupéré à distance. **Proposé** : « Dans votre dossier Documents, avec une copie dans C:\ProgramData\FaultTracePC\Reports, sur le même poste. Si la surveillance est installée, son journal est aussi dans C:\ProgramData\FaultTracePC. Et si vous activez le mode Client, la console de parc peut récupérer les rapports par le réseau local. »
 
-**Demande de l'auteur (26/12/2026)** : ne plus valider petit bout par petit bout ; tout signaler d'un coup. Les quatre articles (30 à 33) ont donc été relus en entier et leurs affirmations au présent comparées au code. **Restent à corriger, en une seule validation** :
+**Demande de l'auteur (26/12/2026)** : ne plus valider petit bout par petit bout ; tout signaler d'un coup. Les quatre articles (30 à 33) ont donc été relus en entier et leurs affirmations au présent comparées au code. **Corrigé en une seule validation, publié le 26/12/2026** (pages publiques vérifiées sans session ; anglais aligné) :
 
 - « Données personnelles » : manquent le nom du domaine Windows, le nom des cartes réseau (adresse MAC en partie masquée) et le nom donné aux disques ; « le rapport reste sur votre machine » ne tient pas compte du mode Client ; « deux usages centralisent » oublie le diagnostic à distance et l'archive des alertes de la console ; « aucun traitement à distance » n'est vrai que sans le mode Client.
 - « FaultTracePC ne contacte jamais Internet de lui-même » : faux, voir le point 140. La phrase est aussi dans les deux README.
 - « si vous activez le mode parc — écouter sur un port » : c'est le mode Client qui écoute, pas la console. « État en lecture seule » : la console peut aussi demander un diagnostic.
 - « Activez la surveillance » (30 à 33) : le programme d'installation l'active déjà ; seule la version portable demande de le faire.
 - 32 et 33 : la température du processeur « bloquée sur Windows 11 récent » ne dit pas que PawnIO la rétablit ; « il ne part nulle part » oublie le mode Client.
-- README : commande d'installation encore en 1.5.1.
+- README : commande d'installation encore en 1.5.1 ; passée en 1.14.0.
+
+Retouche faite sans la montrer avant : « mais rien réparer ni installer par ce canal » est devenu « Par ce canal, la console ne peut rien réparer ni installer », plus clair. **Reste** : la section « Nouveau en 1.14.0 » des articles 30 et 31 dit « Tout ce qui contacte Internet le dit » ; ce sera vrai avec la prochaine version, à rectifier dans sa section.
 
 ---
 
-## Point 140 — l'analyse profonde (WinDbg) contacte Internet sans le dire — CONSTATÉ le 26/12/2026, décision attendue
+## Point 140 — l'analyse profonde (WinDbg) contacte Internet sans le dire — CONSTATÉ et ÉCRIT le 26/12/2026
 
 `CdbAnalyzer.cs` donne à CDB le serveur de symboles de Microsoft (`https://msdl.microsoft.com/download/symbols`). La case « Analyse profonde (WinDbg) » est cochée par défaut ; l'assistant guidé et le diagnostic à distance font la même analyse. Le contact n'a lieu que si WinDbg est installé et qu'il y a un vidage d'écran bleu à lire. L'assistant guidé lance aussi de lui-même `DISM /RestoreHealth` quand l'image de Windows est abîmée, et DISM télécharge alors les fichiers sains.
 
@@ -3482,13 +3484,23 @@ Oublié le 21/12/2026, quand la règle « tout ce qui contacte Internet le dit �
 
 **Proposé** : le dire dans les bulles d'aide (case, assistant, réparation DISM, diagnostic à distance) et afficher l'avertissement orange à côté de la case tant qu'elle est cochée. Ne pas la décocher : c'est elle qui nomme le pilote fautif.
 
+**Écrit le 26/12/2026** : mention orange « 🌐 peut contacter Internet (Microsoft) » à côté de la case ; bulles d'aide de la case, de l'assistant guidé, de la réparation DISM et du diagnostic à distance ; une ligne dans la confirmation du diagnostic à distance. Deux bulles disaient aussi une chose fausse et sont corrigées : « ne contacte jamais Internet de lui-même » (case « au démarrage ») et « ne télécharge et n'installe jamais rien tout seul ». Garde : `AvertissementInternetTests.cs`.
+
 ---
 
-## Point 141 — les rapports copiés dans ProgramData sont lisibles par tous — MESURÉ le 26/12/2026, décision attendue
+## Point 141 — les rapports copiés dans ProgramData sont lisibles par tous — MESURÉ et ÉCRIT le 26/12/2026, essai à faire
 
 `icacls` sur `C:\ProgramData\FaultTracePC\Reports` d'un poste installé : le groupe Utilisateurs peut lire (RX) et créer des fichiers (WD, AD), droits hérités de ProgramData. Une autre personne qui ouvre une session sur le même poste peut donc lire les rapports. Seul `remote.json` est protégé (1.5.0). Mesuré sur un seul poste ; les droits étant hérités, les autres devraient être dans le même cas.
 
 **Proposé** : réserver tout le dossier `C:\ProgramData\FaultTracePC` au compte système et aux administrateurs, y compris sur les postes déjà installés. D'après le code, rien ne devrait casser : l'application et la ligne de commande exigent les droits d'administrateur, le service tourne sous le compte système. **À prouver par un essai** (application, service, diagnostic à distance) avant publication.
+
+**Écrit le 26/12/2026** : `FileProtection.RestrictFolderToSystemAndAdministrators` et `RemoteConfig.ProtegerLeDossier`, appelé au démarrage du service et de l'application, avant chaque copie de rapport et à l'enregistrement de la configuration. Garde-fou : si le dossier ou un de ses sous-dossiers est un lien vers un autre endroit du disque, on ne touche à rien et on l'écrit dans `erreurs.log`.
+
+**Trouvé en écrivant** : avec la version portable, le service de surveillance s'exécute depuis `C:\ProgramData\FaultTracePC\Service`, sous le compte système. Un utilisateur ordinaire pouvait y déposer un fichier que le service aurait pu charger. Le programme d'installation n'est pas concerné (Program Files). Corrigé dans le même lot : dossier protégé AVANT la copie, sinon le service n'est pas installé ; ancien contenu vidé avant de recopier.
+
+**Conséquence** : ouvrir `C:\ProgramData\FaultTracePC` ou `erreurs.log` hors du logiciel demande désormais les droits d'administrateur. **Limite** : un dossier créé par un utilisateur avant l'installation lui appartient encore, et le propriétaire d'un dossier peut en changer les droits.
+
+**Pas vérifié par Claude** : les droits de Windows ne se testent pas dans son environnement, et la partie WPF ne s'y compile pas. Les deux tests qui relisent les droits du dossier ne comptent que dans une session administrateur ; ailleurs ils passent sans rien vérifier.
 
 ---
 

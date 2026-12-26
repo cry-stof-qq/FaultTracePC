@@ -625,6 +625,16 @@ public partial class MainWindow : Window
             TxtWingetInternet.Visibility = ChkWinget.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>
+    /// Point 140 : même avertissement pour l'analyse WinDbg. La case est cochée dans le XAML :
+    /// ce gestionnaire est appelé une première fois avant que la mention existe, d'où le test.
+    /// </summary>
+    private void ChkDeep_Changed(object sender, RoutedEventArgs e)
+    {
+        if (TxtDeepInternet is not null)
+            TxtDeepInternet.Visibility = ChkDeep.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void ChkUpdateStartup_Changed(object sender, RoutedEventArgs e)
     {
         // Avertissement Internet (21/12/2026) : la mention suit la case, AVANT le garde

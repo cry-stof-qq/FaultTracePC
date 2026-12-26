@@ -920,6 +920,7 @@ public partial class ParkWindow : Window
                 Lang.T($"Lancer un diagnostic complet sur {machine.Name} ?\n\n", $"Run a full diagnosis on {machine.Name}?\n\n") +
                 Lang.T("Le scan s'exécute sur la machine distante (période 30 jours, analyse des dumps comprise) ", "The scan runs on the remote machine (30-day period, dump analysis included) ") +
                 Lang.T("et peut prendre plusieurs minutes ; son rapport s'ouvrira automatiquement ici.", "and can take several minutes; its report will open here automatically.") +
+                L.ParkRemoteScanDeepLine +
                 (winget ? L.ParkRemoteScanWingetLine : ""),
                 "FaultTracePC", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;

@@ -96,7 +96,13 @@
                           VerticalAlignment="Center" Margin="18,0,0,6"/>
                 <CheckBox x:Name="ChkDeep" Content="{x:Static loc:L.MainDeepAnalysis}" IsChecked="True"
                           VerticalAlignment="Center" Margin="12,0,0,6"
+                          Checked="ChkDeep_Changed" Unchecked="ChkDeep_Changed"
                           ToolTip="{x:Static loc:L.MainDeepAnalysisTip}"/>
+                <!-- Point 140 : la case est cochée au départ, l'avertissement est donc visible. -->
+                <TextBlock x:Name="TxtDeepInternet" Text="{x:Static loc:L.MainDeepInternet}"
+                           VerticalAlignment="Center" Margin="6,0,0,6"
+                           FontWeight="SemiBold" Foreground="#B35C00"
+                           ToolTip="{x:Static loc:L.MainDeepAnalysisTip}"/>
                 <!-- Point 15, lot 1d : décochée par défaut — winget contacte Internet. -->
                 <CheckBox x:Name="ChkWinget" Content="{x:Static loc:L.MainSoftwareUpdates}" IsChecked="False"
                           VerticalAlignment="Center" Margin="12,0,0,6"

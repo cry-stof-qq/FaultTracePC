@@ -105,4 +105,96 @@ public class ProtectionFichierTests
         Assert.False(string.IsNullOrWhiteSpace(erreur));
         Assert.False(FileProtection.IsRestricted(chemin));
     }
+
+    // ------------------------------------------------------ point 141 : le dossier
+
+    private static string DossierTemporaire()
+    {
+        var chemin = Path.Combine(Path.GetTempPath(), "ftpc-acl-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(chemin);
+        return chemin;
+    }
+
+    /// <summary>Même raison que <see cref="Effacer"/> : le test vient de se retirer le dossier.</summary>
+    private static void EffacerDossier(string chemin)
+    {
+        try
+        {
+            var dossier = new DirectoryInfo(chemin);
+            var acces = dossier.GetAccessControl();
+            acces.AddAccessRule(new FileSystemAccessRule(
+                WindowsIdentity.GetCurrent().User!, FileSystemRights.FullControl,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                PropagationFlags.None, AccessControlType.Allow));
+            dossier.SetAccessControl(acces);
+            Directory.Delete(chemin, recursive: true);
+        }
+        catch { /* un dossier oublié dans %TEMP% ne justifie pas un test rouge */ }
+    }
+
+    /// <summary>
+    /// Sans droits d'administrateur, la session se retire elle-même l'accès au dossier, et
+    /// Windows peut ne plus réussir à traiter son contenu : les deux tests qui suivent ne
+    /// vérifient alors RIEN. Les lancer dans un PowerShell administrateur pour qu'ils comptent.
+    /// </summary>
+    private static bool SessionAdministrateur()
+    {
+        using var moi = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(moi).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    [Fact]
+    public void Un_dossier_protege_n_appartient_plus_qu_a_SYSTEM_et_aux_administrateurs()
+    {
+        if (!SessionAdministrateur()) return;
+
+        var chemin = DossierTemporaire();
+        try
+        {
+            Assert.False(FileProtection.IsFolderRestricted(chemin));
+            Assert.True(FileProtection.RestrictFolderToSystemAndAdministrators(chemin, out var erreur), erreur);
+            Assert.True(FileProtection.IsFolderRestricted(chemin));
+
+            var regles = new DirectoryInfo(chemin).GetAccessControl()
+                .GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().ToList();
+            Assert.Equal(2, regles.Count);
+            Assert.All(regles, r => Assert.Equal(
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, r.InheritanceFlags));
+        }
+        finally { EffacerDossier(chemin); }
+    }
+
+    /// <summary>LE cas des postes déjà installés : le rapport est là AVANT la protection.</summary>
+    [Fact]
+    public void Un_rapport_deja_present_est_protege_lui_aussi()
+    {
+        if (!SessionAdministrateur()) return;
+
+        var chemin = DossierTemporaire();
+        try
+        {
+            var sousDossier = Path.Combine(chemin, "Reports");
+            Directory.CreateDirectory(sousDossier);
+            var rapport = Path.Combine(sousDossier, "rapport.html");
+            File.WriteAllText(rapport, "x");
+
+            Assert.True(FileProtection.RestrictFolderToSystemAndAdministrators(chemin, out var erreur), erreur);
+
+            var identites = Regles(rapport).Select(r => r.IdentityReference).Distinct().ToList();
+            Assert.Equal(2, identites.Count);
+            Assert.Contains(Systeme, identites);
+            Assert.Contains(Admins, identites);
+        }
+        finally { EffacerDossier(chemin); }
+    }
+
+    [Fact]
+    public void Un_dossier_absent_repond_faux_et_explique()
+    {
+        var chemin = Path.Combine(Path.GetTempPath(), "ftpc-absent-" + Guid.NewGuid().ToString("N"));
+
+        Assert.False(FileProtection.RestrictFolderToSystemAndAdministrators(chemin, out var erreur));
+        Assert.False(string.IsNullOrWhiteSpace(erreur));
+        Assert.False(FileProtection.IsFolderRestricted(chemin));
+    }
 }

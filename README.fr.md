@@ -140,15 +140,17 @@ S'il y a du neuf, il affiche les nouveautés et propose d'ouvrir la page de
 téléchargement — **il ne télécharge rien et n'installe rien tout seul** : sur un
 parc déployé par GPO, un exécutable qui se met à jour sans qu'on le lui demande
 est un risque, pas un service. La vérification au démarrage est **désactivée par
-défaut** : sans cocher la case `au démarrage`, FaultTracePC ne contacte jamais
-Internet de lui-même. Sur un poste sans accès Internet, l'échec est annoncé
+défaut**. Deux actions contactent Internet sans case dédiée : l'analyse d'un
+écran bleu, si WinDbg est installé (elle télécharge des fichiers de Microsoft
+pour nommer le pilote fautif), et l'assistant « Je ne sais pas ce que j'ai », si
+l'image de Windows est abîmée (Windows télécharge les fichiers sains). Sur un poste sans accès Internet, l'échec est annoncé
 clairement et ne bloque rien.
 
 ## Installation
 
 | Format | Pour qui | Comment |
 |---|---|---|
-| **MSI** | Installation durable, déploiement par GPO | `msiexec /i FaultTracePC-1.5.1.msi` (ou double-clic) |
+| **MSI** | Installation durable, déploiement par GPO | `msiexec /i FaultTracePC-1.14.0.msi` (ou double-clic) |
 | **Portable (.zip)** | Dépannage sur clé USB, rien à installer | Décompresser, lancer `FaultTracePC.exe` |
 
 Les deux sont disponibles dans les [Releases](../../releases). Aucun prérequis :
@@ -156,7 +158,7 @@ le runtime .NET est inclus. **Windows 10 ou 11, 64 bits, droits administrateur**
 (nécessaires pour lire les dumps et les journaux système).
 
 Pour imposer la langue à tout un poste au déploiement :
-`msiexec /i FaultTracePC-1.5.1.msi FTPCLANG=en /qn`. C'est un défaut — le choix
+`msiexec /i FaultTracePC-1.14.0.msi FTPCLANG=en /qn`. C'est un défaut — le choix
 qu'un utilisateur fait dans l'application reste prioritaire.
 
 **Déploiement sur plusieurs postes :** la procédure complète — secret maître,
@@ -175,7 +177,8 @@ winget install Microsoft.WinDbg
 1. Lancer FaultTracePC (il demande l'élévation administrateur).
 2. **🔍 Analyser cette machine** — le rapport HTML s'ouvre dans le navigateur.
    Il démarre en mode simple ; un bouton révèle le détail technique.
-3. **📡 Surveillance temps réel** — installe la boîte noire en un clic. Elle
+3. **📡 Surveillance temps réel** — la boîte noire. Le programme d'installation
+   (MSI) l'active ; avec l'archive ZIP, ce bouton l'installe en un clic. Elle
    continue même application fermée, et redémarre avec le PC.
 4. **🧰 Outils** — les réparations à un clic, dans une fenêtre PowerShell visible.
 
@@ -213,14 +216,17 @@ traduite.
   GPU fonctionnent sans lui.
 - **Un diagnostic n'est pas une certitude.** Chaque conclusion affiche son
   niveau de confiance — « faible » signale une piste à vérifier, pas une preuve.
-- **Rien n'est envoyé nulle part.** Aucune télémétrie, aucun compte. Les
-  rapports restent dans `Documents\FaultTracePC`. Le mode réseau, facultatif,
-  n'accepte que les adresses privées et des requêtes signées.
+- **Aucun rapport n'est envoyé sur Internet.** Aucune télémétrie, aucun compte.
+  Les rapports sont écrits dans `Documents\FaultTracePC`, avec une copie dans
+  `C:\ProgramData\FaultTracePC\Reports`. Si vous activez le mode Client, la
+  console de votre parc peut les récupérer ; il n'accepte que les adresses
+  privées et des requêtes signées.
 
 ## Mode réseau (facultatif)
 
-Une machine peut publier son état en **lecture seule** pour une console
-d'administration. Double verrou : seules les adresses privées (RFC 1918) sont
+Une machine peut publier son état pour une console d'administration, qui peut
+aussi lui demander un diagnostic. Par ce canal, la console ne peut **rien réparer
+ni installer**. Double verrou : seules les adresses privées (RFC 1918) sont
 acceptées, **et** chaque requête doit porter une signature HMAC-SHA256 — le
 secret ne circule jamais sur le réseau, et le rejeu d'une requête capturée est
 refusé. Une règle de pare-feu restreinte aux mêmes plages est posée en plus.

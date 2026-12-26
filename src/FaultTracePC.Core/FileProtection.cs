@@ -74,6 +74,66 @@ public static class FileProtection
     }
 
     /// <summary>
+    /// POINT 141 (26/12/2026) — même restriction, pour un DOSSIER et tout ce qu'il contient.
+    ///
+    /// Mesuré le 26/12/2026 sur un poste installé : le groupe Utilisateurs pouvait lire
+    /// les rapports copiés dans ProgramData, et y créer des fichiers.
+    ///
+    /// Les règles posées s'héritent : Windows les applique aux fichiers déjà présents
+    /// comme à ceux qui viendront. Un fichier qui n'hérite plus (remote.json) garde les siennes.
+    ///
+    /// GARDE-FOU. Un lien vers un autre endroit du disque, à la place du dossier ou d'un de
+    /// ses sous-dossiers, ferait changer les droits de CET autre endroit. On refuse donc d'agir.
+    /// </summary>
+    public static bool RestrictFolderToSystemAndAdministrators(string path, out string erreur)
+    {
+        erreur = "";
+        try
+        {
+            var dossier = new DirectoryInfo(path);
+            if (!dossier.Exists)
+            {
+                // pas-de-traduction : ne part que dans erreurs.log (voir ErrorLog).
+                erreur = $"{path} : dossier absent";
+                return false;
+            }
+
+            var lien = new[] { dossier }.Concat(dossier.EnumerateDirectories())
+                .FirstOrDefault(d => d.Attributes.HasFlag(FileAttributes.ReparsePoint));
+            if (lien is not null)
+            {
+                // pas-de-traduction : ne part que dans erreurs.log (voir ErrorLog).
+                erreur = $"{lien.FullName} : lien vers un autre emplacement, droits non modifiés";
+                return false;
+            }
+
+            // Liste NEUVE, sans reprendre l'ancienne : rien d'explicite ni d'hérité ne survit.
+            var acces = new DirectorySecurity();
+            acces.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            foreach (var sid in new[] { WellKnownSidType.LocalSystemSid, WellKnownSidType.BuiltinAdministratorsSid })
+                acces.AddAccessRule(new FileSystemAccessRule(
+                    new SecurityIdentifier(sid, null), FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                    PropagationFlags.None, AccessControlType.Allow));
+
+            dossier.SetAccessControl(acces);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            erreur = ErrorLog.Describe(ex);
+            return false;
+        }
+    }
+
+    /// <summary>Vrai si le dossier n'accorde d'accès qu'à SYSTEM et aux Administrateurs, sans rien hériter.</summary>
+    public static bool IsFolderRestricted(string path)
+    {
+        try { return SeulementSystemeEtAdministrateurs(new DirectoryInfo(path).GetAccessControl()); }
+        catch { return false; }
+    }
+
+    /// <summary>
     /// Vrai si le fichier n'hérite plus de rien et n'accorde d'accès qu'à SYSTEM
     /// et aux Administrateurs. Sert au test, et à répondre honnêtement à
     /// « est-ce que c'est protégé ? » plutôt qu'à le supposer parce qu'on a
@@ -83,22 +143,26 @@ public static class FileProtection
     {
         try
         {
-            var acces = new FileInfo(path).GetAccessControl();
-            var regles = acces.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier));
-
-            // Une seule règle héritée suffit à rouvrir le fichier : on exige donc
-            // que l'héritage soit coupé, et pas seulement que la liste soit courte.
-            if (regles.Cast<FileSystemAccessRule>().Any(r => r.IsInherited)) return false;
-
-            var autorises = new[]
-            {
-                new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
-                new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
-            };
-
-            return regles.Cast<FileSystemAccessRule>()
-                         .All(r => autorises.Any(sid => sid.Equals(r.IdentityReference)));
+            return SeulementSystemeEtAdministrateurs(new FileInfo(path).GetAccessControl());
         }
         catch { return false; }
+    }
+
+    private static bool SeulementSystemeEtAdministrateurs(FileSystemSecurity acces)
+    {
+        var regles = acces.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier));
+
+        // Une seule règle héritée suffit à rouvrir le fichier : on exige donc
+        // que l'héritage soit coupé, et pas seulement que la liste soit courte.
+        if (regles.Cast<FileSystemAccessRule>().Any(r => r.IsInherited)) return false;
+
+        var autorises = new[]
+        {
+            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+            new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+        };
+
+        return regles.Cast<FileSystemAccessRule>()
+                     .All(r => autorises.Any(sid => sid.Equals(r.IdentityReference)));
     }
 }

@@ -156,14 +156,17 @@ the executable against the latest published on
 If there is something new it shows the changes and offers to open the download
 page — **it downloads nothing and installs nothing by itself**: on a
 GPO-deployed fleet, an executable that updates itself unasked is a risk, not a
-service. The startup check is **off by default**: unless you tick `au démarrage`,
-FaultTracePC never contacts the Internet on its own.
+service. The startup check is **off by default**. Two actions contact the
+Internet without a dedicated box: the analysis of a blue screen, if WinDbg is
+installed (it downloads files from Microsoft to name the faulting driver), and
+the "I don't know what's wrong with it" assistant, if the Windows image is
+damaged (Windows downloads the healthy files).
 
 ## Install
 
 | Format | For whom | How |
 |---|---|---|
-| **MSI** | Permanent install, GPO deployment | `msiexec /i FaultTracePC-1.5.1.msi` (or double-click) |
+| **MSI** | Permanent install, GPO deployment | `msiexec /i FaultTracePC-1.14.0.msi` (or double-click) |
 | **Portable (.zip)** | USB-stick troubleshooting, nothing to install | Unzip, run `FaultTracePC.exe` |
 
 Both are on the [Releases page](../../releases). No prerequisites: the .NET
@@ -171,7 +174,7 @@ runtime is bundled. **Windows 10 or 11, 64-bit, administrator rights** (required
 to read dumps and full system logs).
 
 To set the language for a whole machine at deployment time:
-`msiexec /i FaultTracePC-1.5.1.msi FTPCLANG=en /qn`. It is a default — a user's
+`msiexec /i FaultTracePC-1.14.0.msi FTPCLANG=en /qn`. It is a default — a user's
 own choice in the application still wins.
 
 **Deploying to several machines:** the full procedure — master secret,
@@ -195,7 +198,8 @@ you can rebuild it yourself with `dotnet build`.
 1. Launch FaultTracePC (it requests administrator elevation).
 2. **Analyse this machine** — the HTML report opens in your browser. It starts
    in simple mode; a button reveals the technical detail.
-3. **Real-time monitoring** — installs the flight recorder in one click. It
+3. **Real-time monitoring** — the flight recorder. The installer (MSI) turns it
+   on; with the ZIP archive, this button installs it in one click. It
    keeps running with the application closed, and restarts with the PC.
 4. **Toolbox** — one-click repairs, in a visible PowerShell window.
 
@@ -218,18 +222,20 @@ FaultTracePC.Cli.exe --quiet --json --days 90 --output \\server\Diagnostics$
   restores the reading. GPU temperatures work without it.
 - **A diagnosis is not a certainty.** Every conclusion carries a confidence
   level — "low" marks a lead to check, not a proof.
-- **Nothing is sent anywhere.** No telemetry, no account. Reports stay in
-  `Documents\FaultTracePC`. The optional network mode accepts private addresses
-  only, and signed requests only.
+- **No report is sent over the Internet.** No telemetry, no account. Reports are
+  written to `Documents\FaultTracePC`, with a copy in
+  `C:\ProgramData\FaultTracePC\Reports`. If you turn on Client mode, your fleet
+  console can fetch them; it accepts private addresses and signed requests only.
 - Some antivirus products react to it, because FaultTracePC does exactly what a
   diagnostic tool does: read memory dumps, query hardware at a low level, and —
-  if you enable fleet mode — listen on a local network port. **Do not disable
+  if you enable Client mode — listen on a local network port. **Do not disable
   your antivirus for it.** Read the source instead.
 
 ## Network mode (optional)
 
-A machine can publish its state **read-only** for an administration console.
-Two locks: only private addresses (RFC 1918) are accepted, **and** every request
+A machine can publish its state for an administration console, which can also ask
+it for a diagnosis. Through this channel, the console can **neither repair nor
+install** anything. Two locks: only private addresses (RFC 1918) are accepted, **and** every request
 must carry an HMAC-SHA256 signature — the secret never travels over the network,
 and replaying a captured request is refused. A firewall rule restricted to the
 same ranges is added on top. Nothing is reachable from the Internet.

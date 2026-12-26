@@ -112,12 +112,19 @@ public static class MonitorServiceManager
             Thread.Sleep(2000);
         }
 
-        // Copie du build vers le dossier stable (réessai une fois si un fichier est encore tenu).
-        try { CopyDirectory(Path.GetDirectoryName(sourceExe)!, DeployDir); }
-        catch (IOException)
+        // Point 141 : ce dossier contient le programme d'un service qui tourne sous le compte
+        // système. Tant qu'un utilisateur ordinaire peut y déposer un fichier, on n'installe pas.
+        if (!RemoteConfig.ProtegerLeDossier())
+            return (false, Lang.T($"Service non installé : les droits du dossier {RemoteConfig.BaseDir} n'ont pas pu être limités aux administrateurs. Détail dans {ErrorLog.FilePath}.",
+                                  $"Service not installed: access to the folder {RemoteConfig.BaseDir} could not be limited to administrators. Details in {ErrorLog.FilePath}."));
+
+        // Copie du build vers le dossier stable (réessai une fois si un fichier est encore tenu :
+        // Windows répond « accès refusé » quand on efface un programme en cours d'arrêt).
+        try { Redeployer(Path.GetDirectoryName(sourceExe)!, DeployDir); }
+        catch (Exception premier) when (premier is IOException or UnauthorizedAccessException)
         {
             Thread.Sleep(2000);
-            try { CopyDirectory(Path.GetDirectoryName(sourceExe)!, DeployDir); }
+            try { Redeployer(Path.GetDirectoryName(sourceExe)!, DeployDir); }
             catch (Exception ex) { return (false, Lang.T($"Impossible de déployer le service vers {DeployDir} : {ex.Message}", $"Cannot deploy the service to {DeployDir}: {ex.Message}")); }
         }
         catch (Exception ex) { return (false, Lang.T($"Impossible de déployer le service vers {DeployDir} : {ex.Message}", $"Cannot deploy the service to {DeployDir}: {ex.Message}")); }
@@ -149,6 +156,22 @@ public static class MonitorServiceManager
             ? (true, Lang.T($"Surveillance {(alreadyInstalled ? "mise à jour" : "installée")} et démarrée depuis {DeployDir}. Journal : C:\\ProgramData\\FaultTracePC\\Flight.",
                             $"Monitoring {(alreadyInstalled ? "updated" : "installed")} and started from {DeployDir}. Log: C:\\ProgramData\\FaultTracePC\\Flight."))
             : (false, Lang.T($"Service installé mais démarrage en échec : {startOut.Trim()}", $"Service installed but failed to start: {startOut.Trim()}"));
+    }
+
+    /// <summary>
+    /// Vide l'ancien déploiement puis recopie. Le vider compte (point 141) : ce dossier a été
+    /// ouvert en écriture à tous, un fichier déposé là serait chargé par le service.
+    /// GARDE-FOU : rien n'est effacé si l'application tourne elle-même depuis ce dossier.
+    /// </summary>
+    private static void Redeployer(string source, string destination)
+    {
+        static string Normal(string d) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(d)) + Path.DirectorySeparatorChar;
+        if (Normal(source).StartsWith(Normal(destination), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(Lang.T("FaultTracePC est lancé depuis le dossier du service. Lance-le depuis son dossier d'origine.",
+                                                       "FaultTracePC is running from the service folder. Run it from its original folder."));
+
+        if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true);
+        CopyDirectory(source, destination);
     }
 
     private static void CopyDirectory(string source, string destination)
