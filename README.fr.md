@@ -150,7 +150,7 @@ clairement et ne bloque rien.
 
 | Format | Pour qui | Comment |
 |---|---|---|
-| **MSI** | Installation durable, déploiement par GPO | `msiexec /i FaultTracePC-1.14.1.msi` (ou double-clic) |
+| **MSI** | Installation durable, déploiement par GPO | `msiexec /i FaultTracePC-1.14.2.msi` (ou double-clic) |
 | **Portable (.zip)** | Dépannage sur clé USB, rien à installer | Décompresser, lancer `FaultTracePC.exe` |
 
 Les deux sont disponibles dans les [Releases](../../releases). Aucun prérequis :
@@ -158,7 +158,7 @@ le runtime .NET est inclus. **Windows 10 ou 11, 64 bits, droits administrateur**
 (nécessaires pour lire les dumps et les journaux système).
 
 Pour imposer la langue à tout un poste au déploiement :
-`msiexec /i FaultTracePC-1.14.1.msi FTPCLANG=en /qn`. C'est un défaut — le choix
+`msiexec /i FaultTracePC-1.14.2.msi FTPCLANG=en /qn`. C'est un défaut — le choix
 qu'un utilisateur fait dans l'application reste prioritaire.
 
 **Déploiement sur plusieurs postes :** la procédure complète — secret maître,

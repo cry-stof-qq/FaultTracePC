@@ -5,13 +5,13 @@ namespace FaultTracePC.Core.Report;
 
 /// <summary>
 /// Historique des scans : chaque analyse est résumée en JSON dans
-/// Documents\FaultTracePC\Historique, et le scan suivant se compare au précédent
+/// Documents\FaultTracePC\Historique (voir <see cref="DossierDonnees"/> pour un diagnostic à distance), et le scan suivant se compare au précédent
 /// pour répondre à LA question qui suit une réparation : « est-ce que c'est réglé ? ».
 /// </summary>
 public static class ScanHistory
 {
     private static string HistoryDir =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "FaultTracePC", "Historique");
+        Path.Combine(DossierDonnees.Racine, "Historique");
 
     // ------------------------------------------------------------------
     // Résumé persisté (volontairement compact : l'essentiel pour comparer)

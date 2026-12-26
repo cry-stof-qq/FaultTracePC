@@ -31,6 +31,8 @@ Lang.Initialize(args);
 // Point 141 : avant toute écriture, le dossier de données est réservé au compte système
 // et aux administrateurs. C'est ici qu'un poste déjà installé est corrigé.
 RemoteConfig.ProtegerLeDossier();
+// Point 142 : fichiers que les versions précédentes écrivaient dans System32.
+DossierDonnees.ReprendreLesAnciensFichiers();
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(options => options.ServiceName = "FaultTracePCMonitor");

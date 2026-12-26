@@ -496,8 +496,14 @@ public sealed class SystemSnapshot
     /// <summary>Services dont le programme n'existe plus (point 85, lot 2).</summary>
     public List<ServiceOrphelin> ServicesOrphelins { get; set; } = new();
 
-    /// <summary>Vrai si la liste des services a pu être lue — « rien trouvé » n'est pas « rien pu lire ».</summary>
-    public bool ServicesLus { get; set; }
+    /// <summary>
+    /// Services et pilotes dont le fichier a été cherché ET trouvé, sous leur nom court et leur
+    /// nom affiché (point 144). Un nom absent d'ici n'a pas été vérifié, ou n'a pas été trouvé.
+    /// </summary>
+    public HashSet<string> ProgrammesTrouves { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Pilotes en démarrage à la demande dont le fichier manque : cités seulement si Windows a noté leur échec.</summary>
+    public List<ServiceOrphelin> PilotesALaDemandeSansFichier { get; set; } = new();
 
     /// <summary>Protection antivirus : état de Defender et antivirus inscrits (point 81).</summary>
     public EtatProtection Protection { get; set; } = new();

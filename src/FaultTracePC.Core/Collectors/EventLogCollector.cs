@@ -284,9 +284,10 @@ public sealed class EventLogCollector
             }
             case EventCategory.AppCrash when string.Equals(rec.ProviderName, "Application Error", StringComparison.OrdinalIgnoreCase):
             {
-                // EventData 1000 : [0]=application, [3]=module fautif, [6]=code exception
+                // EventData 1000 : [0]=application, [1]=sa version, [3]=module fautif, [6]=code exception
                 var p = rec.Properties;
                 if (p.Count > 0) e.Extracted["App"] = p[0].Value?.ToString() ?? "";
+                if (p.Count > 1) e.Extracted["AppVersion"] = p[1].Value?.ToString() ?? "";
                 if (p.Count > 3) e.Extracted["Module"] = p[3].Value?.ToString() ?? "";
                 if (p.Count > 6) e.Extracted["ExceptionCode"] = p[6].Value?.ToString() ?? "";
                 break;

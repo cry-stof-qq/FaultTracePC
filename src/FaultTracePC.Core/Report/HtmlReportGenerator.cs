@@ -337,7 +337,21 @@ public static class HtmlReportGenerator
             + "Rien n'est modifié sans te demander : à chaque proposition, tu réponds O (oui) ou N (non).</p>",
             "<p class=\"explain\">A set of checks and repairs <strong>matched to the problems found above</strong> has been prepared for this machine. "
             + "Nothing is changed without asking you: at each step you answer O (yes) or N (no).</p>"));
-        if (r.RepairLauncherPath is not null)
+        if (r.RepairLauncherPath is not null && DossierDonnees.EcritParLeSysteme(r.RepairLauncherPath))
+        {
+            // Point 142 : le lecteur n'est pas forcément devant ce poste, et le script n'est
+            // pas dans ses Documents.
+            var poste = H(r.System.MachineName);
+            sb.Append(Lang.T(
+                $"<p class=\"bigstep\"><strong>Pour la lancer :</strong> ce diagnostic a été fait sur <strong>{poste}</strong> par le compte système de Windows, à distance ou par une tâche automatique. "
+                + "Sur ce poste, ouvre FaultTracePC, lance une analyse, puis clique sur « 🛠 Lancer la réparation ».</p>",
+                $"<p class=\"bigstep\"><strong>To run it:</strong> this diagnosis was made on <strong>{poste}</strong> by the Windows system account, remotely or by an automatic task. "
+                + "On that computer, open FaultTracePC, run an analysis, then click “🛠 Run the repair”.</p>"));
+            sb.Append(Lang.T(
+                "<p class=\"small\">Ou enregistre le script avec le bouton des options avancées ci-dessous, et exécute-le sur ce poste, pas sur un autre.</p>",
+                "<p class=\"small\">Or save the script with the button in the advanced options below, and run it on that computer, not on another one.</p>"));
+        }
+        else if (r.RepairLauncherPath is not null)
         {
             sb.Append(Lang.T(
                 "<p class=\"bigstep\"><strong>Pour la lancer :</strong> double-clique sur le fichier "

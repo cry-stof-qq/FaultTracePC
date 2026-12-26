@@ -238,7 +238,6 @@ public class ServicesEnEchecTests
     {
         var r = RapportAvecIds(("SynTPEnhService", 7000, 31), ("TmPreFilter", 7000, 31),
                                ("GLPI Agent", 7031, 30), ("Surveillance", 7031, 1));
-        r.System.ServicesLus = true;
         r.System.ServicesOrphelins.Add(new ServiceOrphelin
         {
             Nom = "SynTPEnhService", NomAffiche = "SynTPEnh Caller Service",

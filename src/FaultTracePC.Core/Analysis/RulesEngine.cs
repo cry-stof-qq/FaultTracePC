@@ -33,6 +33,7 @@ public sealed class RulesEngine
         AnalyzeAppCrashes(r);
         AnalyzeArretsInattendus(r);
         AnalyzeLonguesPeriodesEteintes(r);
+        RetenirLesPilotesALaDemandeEnEchec(r);
         AnalyzeServiceFailures(r);
         AnalyzeUpdateCorrelation(r);
         AnalyzeReseau(r);
@@ -2389,7 +2390,8 @@ public sealed class RulesEngine
             // « Ce problème existe-t-il encore ? » — on vérifie l'état ACTUEL du
             // logiciel au lieu de laisser l'utilisateur devant un crash périmé.
             var lastCrash = g.Max(e => e.TimeLocal);
-            var (statusText, statusReco, stillActive) = CheckAppStatus(r, g.Key, lastCrash);
+            var (statusText, statusReco, stillActive) = CheckAppStatus(r, g.Key, lastCrash,
+                g.OrderByDescending(e => e.TimeLocal).First().Extracted.GetValueOrDefault("AppVersion"));
 
             // Un composant graphique de Windows qui tombe en série n'est pas un problème
             // logiciel : c'est la panne d'affichage, vue depuis l'autre bout. On le range
@@ -2467,12 +2469,23 @@ public sealed class RulesEngine
     }
 
     /// <summary>
+    /// Point 143. Même premier numéro exigé : certains logiciels numérotent leur programme et
+    /// leur produit chacun à leur façon, et « 1.0 » contre « 25.3 » ne prouve rien.
+    /// </summary>
+    internal static bool PlantageDUneVersionPlusAncienne(string? plantage, string? installee)
+    {
+        static Version? Lire(string? v) => Version.TryParse(v?.Trim(), out var x)
+            ? new Version(x.Major, x.Minor, Math.Max(x.Build, 0), Math.Max(x.Revision, 0)) : null;
+        return Lire(plantage) is { } p && Lire(installee) is { } i && p.Major == i.Major && p < i;
+    }
+
+    /// <summary>
     /// Un crash daté ne dit pas si le problème est toujours là. On confronte le
     /// nom de l'exécutable fautif aux logiciels réellement installés :
     /// désinstallé depuis ? mis à jour depuis le crash ? toujours identique ?
     /// </summary>
     private static (string Status, string Recommendation, bool StillActive) CheckAppStatus(
-        DiagnosticReport r, string exeName, DateTime lastCrash)
+        DiagnosticReport r, string exeName, DateTime lastCrash, string? versionDuPlantage)
     {
         if (r.System.InstalledApps.Count == 0)
             return (Lang.T("non vérifié (inventaire des logiciels indisponible)", "not checked (software inventory unavailable)"),
@@ -2507,6 +2520,20 @@ public sealed class RulesEngine
             return (Lang.T($"toujours installé ({app.Name}{version}), mais RÉINSTALLÉ ou MIS À JOUR le {installed:dd/MM/yyyy}, après le dernier crash — le problème est peut-être déjà corrigé", $"still installed ({app.Name}{version}), but REINSTALLED or UPDATED on {installed:yyyy-MM-dd}, after the last crash — the problem may already be fixed"),
                     Lang.T("Surveiller : si aucun nouveau crash n'apparaît au prochain scan, l'affaire est close.", "Keep watching: if no new crash appears at the next scan, the case is closed."),
                     false);
+        }
+
+        // POINT 143. Constaté le 26/12/2026 : huit plantages de Veyon 4.11.5, la 4.11.7 est
+        // installée, et le rapport écrivait « problème toujours d'actualité ». La date
+        // d'installation manquait ; la version, elle, est dans l'événement de Windows.
+        // L'AVERTISSEMENT RESTE : un programme peut garder un ancien numéro après une mise à
+        // jour, et rassurer à tort serait pire.
+        if (PlantageDUneVersionPlusAncienne(versionDuPlantage, app.Version))
+        {
+            return (Lang.T($"toujours installé ({app.Name}{version}), mais les plantages enregistrés viennent de la version {versionDuPlantage}, plus ancienne : aucun ne montre que la version installée plante aussi",
+                           $"still installed ({app.Name}{version}), but the recorded crashes come from version {versionDuPlantage}, which is older: none of them shows that the installed version crashes too"),
+                    Lang.T("Surveiller. Si un nouveau plantage apparaît avec la version installée, réinstaller proprement le logiciel ou signaler le problème à son éditeur.",
+                           "Keep watching. If a new crash appears with the installed version, reinstall the software cleanly or report the problem to its vendor."),
+                    true);
         }
 
         return (Lang.T($"toujours installé ({app.Name}{version}", $"still installed ({app.Name}{version}")
@@ -2653,6 +2680,21 @@ public sealed class RulesEngine
         if (demarrage) return Lang.T("n'a pas pu démarrer", "failed to start");
         if (arret) return Lang.T("s'est terminé de manière inattendue", "terminated unexpectedly");
         return Lang.T("en échec", "failing");
+    }
+
+    /// <summary>
+    /// POINT 144. Un pilote en démarrage À LA DEMANDE dont le fichier manque est banal, et
+    /// n'est pas signalé pour lui-même. Il compte dès que Windows a noté son échec : il rejoint
+    /// alors les inscriptions sans programme.
+    /// </summary>
+    internal static void RetenirLesPilotesALaDemandeEnEchec(DiagnosticReport r)
+    {
+        var enEchec = r.Events.Where(e => e.Category == EventCategory.ServiceFailure)
+            .Select(e => e.Extracted.GetValueOrDefault("Service", ""))
+            .Where(n => n.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in r.System.PilotesALaDemandeSansFichier)
+            if ((enEchec.Contains(p.Nom) || enEchec.Contains(p.NomAffiche)) && !ProgrammeDisparu(r, p.Nom))
+                r.System.ServicesOrphelins.Add(p);
     }
 
     /// <summary>
@@ -2820,7 +2862,10 @@ public sealed class RulesEngine
                     details += Lang.T(
                         $" Vérifié : le programme de {string.Join(" et ", orphelins.Select(o => o.Nom))} n'existe plus ({string.Join(" ; ", orphelins.Select(o => o.Chemin))}). C'est une inscription dont le fichier manque — le plus souvent le reste d'une désinstallation incomplète —, et Windows retente de la démarrer à chaque déclenchement — voir la conclusion sur les services et pilotes sans programme.",
                         $" Checked: the program of {string.Join(" and ", orphelins.Select(o => o.Nom))} no longer exists ({string.Join("; ", orphelins.Select(o => o.Chemin))}). It is a registration whose file is missing — most often what an incomplete uninstall left behind —, and Windows retries starting it at every trigger — see the conclusion on services and drivers with no program.");
-                else if (r.System.ServicesLus && nonDemarres.Count > 0)
+                // POINT 144. « Vérifié » seulement si le fichier a été CHERCHÉ ET TROUVÉ pour
+                // chacun. Constaté le 26/12/2026 : dit d'un pilote en démarrage à la demande,
+                // que la collecte laissait de côté, alors que Windows le notait « introuvable ».
+                else if (nonDemarres.Count > 0 && nonDemarres.All(r.System.ProgrammesTrouves.Contains))
                     details += Lang.T(
                         " Vérifié : le programme des services qui ne démarrent pas existe encore — ce n'est pas une inscription restée derrière une désinstallation.",
                         " Checked: the program of the services that fail to start still exists — this is not a registration left behind by an uninstall.");

@@ -84,6 +84,10 @@ internal static class Program
                 ? null
                 : new Progress<ScanProgress>(p => Console.WriteLine($"  [{p.Percent,3}%] {p.Step}"));
 
+            // Point 142 : lancé par une tâche ou une stratégie sous le compte système, cet outil
+            // écrit dans le dossier de la machine. Il doit être protégé AVANT d'y écrire.
+            RemoteConfig.ProtegerLeDossier();
+
             var report = new ScanOrchestrator()
                 .RunAsync(new ScanOptions
                 {
@@ -94,8 +98,7 @@ internal static class Program
                 .GetAwaiter().GetResult();
 
             // --- Écriture du rapport ------------------------------------
-            var outputDir = options.OutputDir ?? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "FaultTracePC");
+            var outputDir = options.OutputDir ?? DossierDonnees.Racine;
             Directory.CreateDirectory(outputDir);
 
             // Nom incluant la machine : indispensable quand tout un parc écrit

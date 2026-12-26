@@ -78,7 +78,6 @@ public class InscriptionsOrphelinesTests
             e.Extracted["Service"] = "TmWSCSvc";
             r.Events.Add(e);
         }
-        r.System.ServicesLus = true;
         return r;
     }
 
@@ -110,8 +109,41 @@ public class InscriptionsOrphelinesTests
     [Fact]
     public void Programme_present_la_piste_de_l_inscription_orpheline_est_ecartee()
     {
-        var f = CarteServices(ServiceQuiNeDemarrePas(7));
+        var r = ServiceQuiNeDemarrePas(7);
+        r.System.ProgrammesTrouves.Add("TmWSCSvc");
+
+        var f = CarteServices(r);
         Assert.Contains("existe encore", f.Details);
         Assert.DoesNotContain("Le point à vérifier", f.Details);
+    }
+
+    [Fact]
+    public void Programme_non_verifie_le_rapport_ne_dit_pas_qu_il_l_a_verifie()
+    {
+        // Point 144, constaté le 26/12/2026 : la liste des services était lue, mais ce
+        // pilote-là n'y avait pas été cherché.
+        var f = CarteServices(ServiceQuiNeDemarrePas(7));
+        Assert.DoesNotContain("Vérifié", f.Details);
+        Assert.Contains("Le point à vérifier", f.Details);
+    }
+
+    [Fact]
+    public void Un_pilote_a_la_demande_sans_fichier_compte_des_que_Windows_note_son_echec()
+    {
+        var r = ServiceQuiNeDemarrePas(7);
+        r.System.PilotesALaDemandeSansFichier.Add(new ServiceOrphelin
+        {
+            Nom = "TmWSCSvc", NomAffiche = "TmWSCSvc", Chemin = @"C:\Windows\System32\drivers\absent.sys", Demarrage = "Manual", EstPilote = true,
+        });
+        r.System.PilotesALaDemandeSansFichier.Add(new ServiceOrphelin
+        {
+            Nom = "JamaisDemande", NomAffiche = "JamaisDemande", Chemin = @"C:\Windows\System32\drivers\jamais.sys", Demarrage = "Manual", EstPilote = true,
+        });
+
+        var f = CarteServices(r);
+
+        Assert.Contains("n'existe plus", f.Details);
+        Assert.DoesNotContain("existe encore", f.Details);
+        Assert.Single(r.System.ServicesOrphelins); // l'autre n'est pas signalé : Windows ne s'en plaint pas
     }
 }

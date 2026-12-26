@@ -423,7 +423,7 @@ public static class RepairScriptGenerator
     public static string? WriteToDisk(DiagnosticReport r)
     {
         if (!IsRepairable(r)) return null;
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "FaultTracePC");
+        var dir = DossierDonnees.Racine;
         Directory.CreateDirectory(dir);
 
         var ps1Name = NomDuScript(r);

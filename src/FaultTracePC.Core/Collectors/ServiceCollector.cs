@@ -14,7 +14,7 @@ namespace FaultTracePC.Core.Collectors;
 /// </summary>
 public static class ServiceCollector
 {
-    public static List<ServiceOrphelin> Orphelins()
+    public static List<ServiceOrphelin> Orphelins(ICollection<string> trouves)
     {
         var liste = new List<ServiceOrphelin>();
         using var searcher = new ManagementObjectSearcher("SELECT Name, DisplayName, PathName, StartMode, State FROM Win32_Service");
@@ -28,7 +28,13 @@ public static class ServiceCollector
             try { present = File.Exists(chemin); }
             catch { continue; } // chemin illisible : on ne conclut rien
 
-            if (!present)
+            if (present)
+            {
+                // Jamais de nom vide : un échec dont Windows ne donne pas le nom passerait pour vérifié.
+                foreach (var nom in new[] { mo["Name"]?.ToString(), mo["DisplayName"]?.ToString() })
+                    if (!string.IsNullOrEmpty(nom)) trouves.Add(nom);
+            }
+            else
                 liste.Add(new ServiceOrphelin
                 {
                     Nom = mo["Name"]?.ToString() ?? "",
@@ -58,7 +64,14 @@ public static class ServiceCollector
     /// fichier n'existe pas. Sans ImagePath, Windows prend
     /// \SystemRoot\System32\drivers\nom.sys : on vérifie ce même chemin.
     /// </summary>
-    public static List<ServiceOrphelin> PilotesOrphelinsDuRegistre(ICollection<string> dejaCites)
+    /// <param name="dejaCites">Inscriptions déjà signalées, à ne pas citer deux fois.</param>
+    /// <param name="trouves">Reçoit le nom des pilotes dont le fichier existe (point 144).</param>
+    /// <param name="aLaDemande">
+    /// Reçoit les pilotes en démarrage à la demande (Start 3) sans fichier. À part : la règle
+    /// mesurée sans fausse alerte ne vaut que pour ceux qui démarrent avec Windows.
+    /// </param>
+    public static List<ServiceOrphelin> PilotesOrphelinsDuRegistre(
+        ICollection<string> dejaCites, ICollection<string> trouves, ICollection<ServiceOrphelin> aLaDemande)
     {
         var liste = new List<ServiceOrphelin>();
         using var racine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)
@@ -73,7 +86,7 @@ public static class ServiceCollector
 
             int? type = cle.GetValue("Type") as int?;
             int? start = cle.GetValue("Start") as int?;
-            if (!EstPiloteAuDemarrage(type, start)) continue;
+            if (!EstPiloteAuDemarrage(type, start) && !EstPiloteALaDemande(type, start)) continue;
 
             var chemin = CheminDuPilote(cle.GetValue("ImagePath") as string, nom);
             if (chemin.Length == 0) continue;
@@ -82,10 +95,15 @@ public static class ServiceCollector
             try { present = File.Exists(chemin); }
             catch { continue; } // chemin illisible : on ne conclut rien
 
-            if (!present)
+            var affiche = cle.GetValue("DisplayName") as string ?? "";
+            if (present)
             {
-                var affiche = cle.GetValue("DisplayName") as string ?? "";
-                liste.Add(new ServiceOrphelin
+                trouves.Add(nom);
+                if (affiche.Length > 0) trouves.Add(affiche);
+            }
+            else
+            {
+                (EstPiloteALaDemande(type, start) ? aLaDemande : liste).Add(new ServiceOrphelin
                 {
                     Nom = nom,
                     // Un nom d'affichage « @fichier.dll,-100 » est une référence de
@@ -105,11 +123,15 @@ public static class ServiceCollector
     internal static bool EstPiloteAuDemarrage(int? type, int? start) =>
         type is 1 or 2 && start is >= 0 and <= 2;
 
+    /// <summary>Pilote chargé seulement quand un programme le demande (Start 3).</summary>
+    internal static bool EstPiloteALaDemande(int? type, int? start) => type is 1 or 2 && start is 3;
+
     /// <summary>Les noms que WMI emploie pour ces modes, pour rester cohérent avec les autres lignes de la carte.</summary>
     internal static string ModeDeDemarrage(int start) => start switch
     {
         0 => "Boot",
         1 => "System",
+        3 => "Manual",
         _ => "Auto",
     };
 

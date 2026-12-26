@@ -28,7 +28,7 @@ public sealed class SystemInfoCollector
         Safe("Batterie", () => s.Batteries.AddRange(new BatteryCollector(_errors).Collect()));
         Safe(Lang.T("Logiciels installés", "Installed software"), () => s.InstalledApps.AddRange(InstalledSoftwareCollector.Collect(_errors)));
         Safe(Lang.T("Protection antivirus", "Antivirus protection"), () => s.Protection = ProtectionCollector.Collect(_errors));
-        Safe("Services", () => { s.ServicesOrphelins.AddRange(ServiceCollector.Orphelins()); s.ServicesLus = true; });
+        Safe("Services", () => s.ServicesOrphelins.AddRange(ServiceCollector.Orphelins(s.ProgrammesTrouves)));
         Safe(Lang.T("Filtres de disque", "File system filters"), () => FiltreCollector.Collect(s, _errors));
         if (includeDrivers)
             Safe("Pilotes", () => s.Drivers.AddRange(DriverCollector.Collect()));
@@ -38,7 +38,8 @@ public sealed class SystemInfoCollector
         {
             var deja = new HashSet<string>(s.ServicesOrphelins.Select(o => o.Nom)
                 .Concat(s.Drivers.Where(d => d.FichierPresent == false).Select(d => d.Name)), StringComparer.OrdinalIgnoreCase);
-            s.ServicesOrphelins.AddRange(ServiceCollector.PilotesOrphelinsDuRegistre(deja));
+            s.ServicesOrphelins.AddRange(ServiceCollector.PilotesOrphelinsDuRegistre(
+                deja, s.ProgrammesTrouves, s.PilotesALaDemandeSansFichier));
         });
 
         return s;
