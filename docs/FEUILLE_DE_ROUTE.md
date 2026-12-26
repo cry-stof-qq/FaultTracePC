@@ -170,7 +170,7 @@ Trouvés en testant la 1.2.3 aujourd'hui.
 | 136 | **Un plantage daté du redémarrage au lieu du moment où il s'est produit** (écran bleu connu seulement par l'événement Kernel-Power 41 ; début d'une longue période éteinte pris au démarrage précédent) | constaté le 14/12/2026 sur un portable du parc, relevé par Claude Team, vérifié par Claude ; proposé, **go attendu** ; voir la section du point 136 |
 | 137 | **Le rapport tait les logiciels épinglés dans winget** | constaté et **écrit le 20/12/2026**, publié en 1.14.0 ; voir la section du point 137 |
 | 138 | **Boutons de la console coupés quand la case winget est cochée ; boutons désactivés illisibles** | constaté le 26/12/2026 sur une capture de l'auteur (1.14.0) ; défauts constatés, **écrit le 26/12/2026** ; part dans la prochaine version ; voir la section du point 138 |
-| 139 | **palisser.fr dit que FaultTracePC ne relève aucun nom d'utilisateur ; c'est faux depuis la 1.12.0** | constaté le 26/12/2026 en relisant les articles 30 et 31 ; correction du texte proposée à l'auteur, **décision attendue** ; voir la section du point 139 |
+| 139 | **palisser.fr dit que FaultTracePC ne relève aucun nom d'utilisateur ; c'est faux depuis la 1.12.0** | constaté le 26/12/2026 en relisant les articles 30 et 31 ; **corrigé en ligne le 26/12/2026** (go de l'auteur) ; reste une mention à décider : le journal des mises à jour Windows note aussi l'utilisateur ; voir la section du point 139 |
 
 ## 4. Repris — et une dépendance découverte
 
@@ -3446,11 +3446,15 @@ Constaté sur le poste de l'auteur : GLPI-Agent (1.21 → 1.22 disponible) et Ve
   - `tests/FaultTracePC.Tests/WingetEpinglesRapportTests.cs` (nouveau, 6 tests, sur les captures réelles) et `RenduAnglaisTests.cs` (le rapport de démonstration porte maintenant des épingles et des versions indéterminées, pour que le garde-fou « aucune phrase française dans le rapport anglais » couvre ces textes).
   - **Vérifié** dans l'environnement de Claude : **122 sur 122**. **Point 137 terminé** ; il partira dans la prochaine version avec les points 134, 135 et 136. Premier essai réel : un diagnostic local avec la case winget cochée, sur le poste de l'auteur (GLPI-Agent et Veyon épinglés).
 
-## Point 139 — « aucun nom d'utilisateur Windows n'est collecté » : faux depuis la 1.12.0 — CONSTATÉ le 26/12/2026, décision attendue
+## Point 139 — « aucun nom d'utilisateur Windows n'est collecté » : faux depuis la 1.12.0 — CONSTATÉ et CORRIGÉ en ligne le 26/12/2026
 
 Les articles 30 et 31 de palisser.fr (« Données personnelles » / « Personal data ») disent : « Aucun nom d'utilisateur Windows n'est collecté — le logiciel ne lit jamais l'identité de la session ». Or la section « Derniers arrêts et démarrages » du rapport (point 125, depuis la 1.12.0) écrit qui a demandé l'arrêt : « demandé par shutdown.exe, au nom de DOMAINE\\utilisateur » (`ArretsEtDemarrages.cs`, compte lu dans l'événement 1074 de Windows). Claude ne l'avait pas relevé en relisant ces articles pour la 1.12.0 et les versions suivantes.
 
 **Proposé** : corriger le texte des deux articles (« Un nom de compte Windows peut apparaître : celui qui a demandé un arrêt ou un redémarrage du poste, tel que Windows l'a noté. »). **Autre choix possible** : masquer le compte dans le rapport — mais savoir qui a éteint le poste sert au diagnostic, et le rapport reste sur le poste.
+
+**Fait le 26/12/2026, go de l'auteur** : phrase fausse retirée des deux articles ; « Un nom de compte Windows peut apparaître : celui qui a demandé un arrêt ou un redémarrage du poste, tel que Windows l'a noté. » ajoutée au paragraphe « Ce qui peut identifier quelqu'un ». Pages publiques vérifiées.
+
+**Phrase validée mais NON publiée** : « Le logiciel ne relève aucune autre identité de session. » Claude l'a vérifiée dans le code après l'avoir proposée : elle est fausse. `WindowsUpdateWindow.xaml.cs` écrit « Machine : … — utilisateur : … » en tête de `Documents\FaultTracePC\MajWindows_<date>.txt`, quand on se sert de la fenêtre Windows Update (depuis la 1.1). Ce fichier reste sur le poste et n'est pas dans le rapport. **Proposé à l'auteur** : ajouter « Le journal des mises à jour Windows, un fichier à part écrit dans vos Documents, note aussi le nom de l'utilisateur. » **Décision attendue.**
 
 ---
 
