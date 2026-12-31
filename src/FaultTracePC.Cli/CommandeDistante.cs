@@ -64,6 +64,8 @@ internal static class CommandeDistante
 
         var vus = ListeurWinget.Lister();
         if (!vus.Reussie) return Refus("winget", vus.Detail);
+        // Sans conséquence pour la plupart des logiciels, mais ceux livrés en archive échoueront.
+        if (ReglagesWinget.ArchivesAvecTar == false) ErrorLog.Write("winget", "SetUserSettings(archiveExtractionMethod=tar) = false");
 
         if (demande.Identifiants is null)
         {
