@@ -108,7 +108,11 @@ public partial class LogicielsWindow : Window
         };
 
         public string Etat =>
-            _etape ?? (_resultat is { } r ? PlanMisesAJour.PhraseSansNom(r)
+            _etape ?? (
+            // La nouvelle version est déjà dans la colonne « Installée ».
+            _resultat is { Issue: IssueMiseAJour.Reussie, RedemarrageDemande: false } ok
+                ? Lang.T($"mis à jour (avant : {ok.VersionAvant})", $"updated (before: {ok.VersionAvant})")
+            : _resultat is { } r ? PlanMisesAJour.PhraseSansNom(r)
             : _logiciel.Motif is { } m ? PlanMisesAJour.Phrase(m)
             : string.IsNullOrWhiteSpace(_logiciel.Choix?.Parametres) ? ""
             : Lang.T("paramètres particuliers", "custom arguments"));
@@ -265,7 +269,10 @@ public partial class LogicielsWindow : Window
         if (plan.AFaire.Count == 0 || !Confirmer(plan)) return;
 
         var lignes = _lignes.ToDictionary(l => l.Logiciel.Identifiant, StringComparer.OrdinalIgnoreCase);
-        void Interface(Action action) => Dispatcher.BeginInvoke(action);
+        // « Invoke », qui attend, et non « BeginInvoke » : après un clic, la suite d'un « await » passe
+        // DEVANT les actions mises en file. Le dernier résultat s'affichait donc après le bilan et
+        // l'effaçait (constaté à l'essai du 31/12/2026).
+        void Interface(Action action) => Dispatcher.Invoke(action);
 
         _arret = new CancellationTokenSource();
         var arret = _arret.Token;
@@ -282,7 +289,8 @@ public partial class LogicielsWindow : Window
                     // L'arrêt ne vaut qu'entre deux logiciels : couper un installateur en route peut
                     // laisser un logiciel à moitié installé.
                     d => MetteurAJourWinget.MettreAJour(d, journaux,
-                        etape => Interface(() => { if (lignes[d.Identifiant].Resultat is null) lignes[d.Identifiant].Etape = Nommer(etape); }),
+                        // Sans attendre, elle : winget appelle depuis son propre fil. En retard, elle est ignorée.
+                        etape => Dispatcher.BeginInvoke(() => { if (lignes[d.Identifiant].Resultat is null) lignes[d.Identifiant].Etape = Nommer(etape); }),
                         CancellationToken.None),
                     d => Interface(() =>
                     {

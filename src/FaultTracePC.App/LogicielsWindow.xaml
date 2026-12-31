@@ -83,11 +83,11 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn Header="{x:Static loc:L.SoftColName}" Width="240" DisplayMemberBinding="{Binding Nom}"/>
+                    <GridViewColumn Header="{x:Static loc:L.SoftColName}" Width="230" DisplayMemberBinding="{Binding Nom}"/>
                     <GridViewColumn Header="{x:Static loc:L.SoftColInstalled}" Width="150" DisplayMemberBinding="{Binding Installee}"/>
                     <GridViewColumn Header="{x:Static loc:L.SoftColNew}" Width="150" DisplayMemberBinding="{Binding Nouvelle}"/>
                     <GridViewColumn Header="{x:Static loc:L.SoftColScope}" Width="100" DisplayMemberBinding="{Binding Etendue}"/>
-                    <GridViewColumn Header="{x:Static loc:L.SoftColState}" Width="275" DisplayMemberBinding="{Binding Etat}"/>
+                    <GridViewColumn Header="{x:Static loc:L.SoftColState}" Width="260" DisplayMemberBinding="{Binding Etat}"/>
                 </GridView>
             </ListView.View>
         </ListView>

@@ -4270,6 +4270,15 @@ Lot 1 = **lecture seule** : dire dans le rapport quels logiciels ont une mise à
       - corrigé, et l'avertissement donne désormais la **raison** : un bouton grisé sans raison ne s'explique pas. **À confirmer par un second passage** ;
       - colonnes des versions élargies : celles de Teams étaient coupées ;
       - leçon : le banc de compilation de Claude donnait à la fenêtre un accès interne que le projet n'accorde pas ; une erreur de construction est passée. Remis aux mêmes règles.
+    - **Essai 2-b RÉUSSI au second passage (31/12/2026, commit b6c7b0a)** : l'avertissement a disparu, « Tout cocher » fonctionne, ce qui confirme la cause ci-dessus. App Installer (winget lui-même), Teams et Outlook mis à jour à la suite, tous trois du type Microsoft Store (MSIX), dans la session d'un administrateur.
+      - corrigé ensuite : le bilan « Terminé : 3 mis à jour sur 3 » était aussitôt remplacé par « Aucun logiciel à mettre à jour ». Après un clic, WPF fait passer la suite d'un `await` devant les actions en file ; le dernier résultat arrivait donc après le bilan ;
+      - la colonne « État » dit « mis à jour (avant : …) », la nouvelle version étant déjà dans « Installée » ; barre de défilement inutile retirée ;
+      - **toujours pas mesuré** : un logiciel ouvert pendant sa mise à jour, un échec d'installateur, une demande de redémarrage, un logiciel installé pour un seul utilisateur, « remplacer » les paramètres.
+    - **2-c, proposition détaillée de Claude (31/12/2026), go attendu** :
+      - depuis la console de parc, la **même fenêtre** que sur le poste local, ouverte pour un poste choisi. Un poste à la fois d'abord ; plusieurs ensuite ;
+      - le chemin est celui du déploiement : gestion à distance de Windows (WinRM), avec le compte qui a ouvert la console. Sur le poste, une tâche planifiée temporaire lance `FaultTracePC.Cli.exe` sous le compte système, puis disparaît. Le service de surveillance n'est pas concerné. Il faut donc, sur le poste, la version de FaultTracePC qui contient ces commandes ;
+      - **exclusions : celles de la console et celles du poste s'ajoutent** ; un logiciel marqué « jamais » d'un côté ou de l'autre n'est pas touché. Pour les paramètres, ceux de la console l'emportent ;
+      - limites à écrire dans la fenêtre : seuls les logiciels installés pour tout le poste sont vus, et la personne qui travaille dessus n'est pas prévenue.
     - **Défaut constaté en relisant la fenêtre Windows Update, corrigé dans le même lot** : en anglais, « Pilote », « Logiciel », « Oui », « Non » et les tailles « Ko », « Mo », « Go » restaient en français.
     - **Claude peut maintenant compiler toute l'application avant de livrer**, fenêtres comprises, avec les bibliothèques WPF du paquet NuGet déjà présent chez l'auteur (`microsoft.windowsdesktop.app.runtime.win-x64`). Il ne peut toujours pas l'**afficher** : l'aspect se vérifie chez l'auteur.
     - **À prévoir pour 2-c** : porter le fichier des choix d'un poste à l'autre depuis la console. Le dossier étant réservé aux administrateurs, ne pas proposer de l'ouvrir dans l'Explorateur : Windows y offrirait d'ajouter des droits à l'utilisateur.
