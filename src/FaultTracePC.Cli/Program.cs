@@ -62,6 +62,9 @@ internal static class Program
         if (GenerateMasterSecret(args) is { } codeSecret) return codeSecret;
         if (ConfigureRemote(args) is { } codeParc) return codeParc;
 
+        // Mises à jour des logiciels (point 15, étape 2-a) : n'analyse rien non plus.
+        if (CommandeLogiciels.Executer(args) is { } codeLogiciels) return codeLogiciels;
+
         var options = CliOptions.Parse(args);
         if (options.ShowHelp)
         {
@@ -395,6 +398,18 @@ internal static class Program
                                  sur le poste. « - » le lit sur l'entrée standard, ce qui
                                  évite de l'exposer dans la liste des processus.
                                  Port par défaut : 58620.
+
+              --list-software-updates
+                                 Liste les logiciels qui ont une version plus récente
+                                 d'après winget, puis quitte. N'installe rien.
+              --update-software <all|identifiant[,identifiant…]> --accept-package-agreements
+                                 Met à jour ces logiciels, l'un après l'autre, puis quitte.
+                                 « all » : tous ceux qui sont en retard, sauf ceux marqués
+                                 « Ne jamais mettre à jour » ou épinglés dans winget. La
+                                 seconde option accepte les conditions des éditeurs : elle
+                                 est obligatoire. Contacte Internet.
+                                 Codes : 0 tout est fait, 1 au moins un logiciel demandé
+                                 n'a pas été mis à jour, 3 erreur.
               --quiet, -q        N'affiche rien (usage silencieux par GPO/tâche planifiée)
               --open             Ouvre le rapport à la fin (usage interactif)
               --help, -h, /?     Affiche cette aide
@@ -444,6 +459,18 @@ internal static class Program
                                  copy over to the console. The secret is not kept on the
                                  machine. "-" reads it from standard input, which avoids
                                  exposing it in the process list. Default port: 58620.
+
+              --list-software-updates
+                                 Lists the programs that have a newer version according to
+                                 winget, then exits. Installs nothing.
+              --update-software <all|id[,id…]> --accept-package-agreements
+                                 Updates these programs, one after the other, then exits.
+                                 "all": every program that is out of date, except those
+                                 marked "Never update" or pinned in winget. The second
+                                 option accepts the vendors' terms: it is mandatory.
+                                 Contacts the Internet.
+                                 Codes: 0 all done, 1 at least one requested program was
+                                 not updated, 3 error.
               --quiet, -q        Prints nothing (silent use from GPO/scheduled task)
               --open             Opens the report at the end (interactive use)
               --help, -h, /?     Shows this help

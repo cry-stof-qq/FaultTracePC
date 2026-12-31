@@ -458,6 +458,30 @@ public static class WingetCollector
                (code, sortie, erreurs) => Interpreter(etendue, code, sortie, erreurs),
                (etat, message) => new InterrogationWinget(etendue, etat, null, message, null));
 
+    /// <summary>
+    /// POINT 15, ÉTAPE 2-a — identifiants épinglés dans winget par ce compte, à ne pas mettre à jour.
+    /// Null si winget n'a pas pu répondre : on ne sait pas, ce n'est pas « aucune ». Vide sous le
+    /// compte système, qui n'a pas d'épingles à lui (les épingles sont propres à chaque compte :
+    /// constaté le 26/12/2026), et sans winget, où personne n'a pu en poser.
+    /// </summary>
+    public static IReadOnlyCollection<string>? IdentifiantsEpingles()
+    {
+        if (EstLeCompteSysteme()) return Array.Empty<string>();
+        return Identifiants(InterrogerEpingles(DelaiEpingles));
+    }
+
+    /// <summary>
+    /// Fonction pure. Une seule ligne illisible suffit à répondre « on ne sait pas » : ce serait
+    /// peut-être justement le logiciel que quelqu'un voulait garder.
+    /// </summary>
+    internal static IReadOnlyCollection<string>? Identifiants(InterrogationEpingles r) => r.Etat switch
+    {
+        EtatWinget.WingetAbsent or EtatWinget.RienDeSignale => Array.Empty<string>(),
+        EtatWinget.Lu when r.Lecture is { LignesIllisibles: 0 } lu && lu.Epingles.All(e => !string.IsNullOrEmpty(e.Identifiant)) =>
+            lu.Epingles.Select(e => e.Identifiant!).ToList(),
+        _ => null,
+    };
+
     /// <summary>POINT 137 — « winget pin list », lancé comme les deux interrogations.</summary>
     private static InterrogationEpingles InterrogerEpingles(TimeSpan delai) =>
         Lancer(ArgumentsEpingles(), delai,
