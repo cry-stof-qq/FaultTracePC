@@ -86,13 +86,38 @@ public class PlanMisesAJourTests
         Assert.Equal("A.A", plan.AFaire.Single().Identifiant);
     }
 
+    [Fact]
+    public void La_liste_montre_les_exclus_avec_leur_raison_et_cache_ce_que_winget_ne_connait_pas()
+    {
+        var choix = Choix(new ChoixLogiciel { Identifiant = "Exclu.X", JamaisMettreAJour = true });
+        var inconnu = new LogicielWinget("Local", @"ARP\Machine\X64\Local", "1.0", null, false, EtendueInstallation.Machine, null);
+        var lignes = LigneLogiciel.Construire([Vu("B.B"), Vu("Exclu.X"), Vu("Pin.X"), Vu("A.A", retard: false), Vu("a.a"), inconnu], choix, ["Pin.X"]);
+
+        Assert.Equal(new[] { "a.a", "B.B", "Exclu.X", "Pin.X" }, lignes.Select(l => l.Identifiant).ToArray());
+        Assert.Equal(new MotifEcarte?[] { null, null, MotifEcarte.ExcluParChoix, MotifEcarte.Epingle }, lignes.Select(l => l.Motif).ToArray());
+        Assert.All(lignes, l => Assert.True(l.EnRetard));
+    }
+
+    [Fact]
+    public void Un_logiciel_mis_a_jour_n_est_plus_propose_et_un_echec_l_est_encore()
+    {
+        IReadOnlyList<LogicielWinget> vus = [Vu("A.A"), Vu("B.B")];
+        vus = LigneLogiciel.ApresMiseAJour(vus, new(new("a.a", "A"), IssueMiseAJour.Reussie, "1.0", "2.0"));
+        vus = LigneLogiciel.ApresMiseAJour(vus, new(new("B.B", "B"), IssueMiseAJour.Echec, "1.0"));
+
+        var lignes = LigneLogiciel.Construire(vus, Choix(), SansEpingle);
+        Assert.Equal("2.0", lignes[0].VersionInstallee);
+        Assert.Equal(MotifEcarte.DejaAJour, lignes[0].Motif);
+        Assert.Null(lignes[1].Motif);
+    }
+
     private static PlanMisesAJour Trois() =>
         PlanMisesAJour.Preparer([Vu("A.A"), Vu("B.B"), Vu("C.C")], null, Choix(), SansEpingle);
 
     [Fact]
     public void Un_echec_n_arrete_pas_la_liste()
     {
-        var r = Trois().Executer(d => new(d, d.Identifiant == "A.A" ? IssueMiseAJour.Echec : IssueMiseAJour.Reussie), null, null, default);
+        var r = Trois().Executer(d => new(d, d.Identifiant == "A.A" ? IssueMiseAJour.Echec : IssueMiseAJour.Reussie), null, null, TestContext.Current.CancellationToken);
         Assert.Equal(new[] { IssueMiseAJour.Echec, IssueMiseAJour.Reussie, IssueMiseAJour.Reussie }, r.Select(x => x.Issue).ToArray());
     }
 
@@ -101,7 +126,7 @@ public class PlanMisesAJourTests
     {
         // L'installateur précédent tourne peut-être encore : ne pas en lancer un deuxième.
         var lances = 0;
-        var r = Trois().Executer(d => { lances++; return new(d, IssueMiseAJour.DelaiDepasse); }, null, null, default);
+        var r = Trois().Executer(d => { lances++; return new(d, IssueMiseAJour.DelaiDepasse); }, null, null, TestContext.Current.CancellationToken);
         Assert.Equal(1, lances);
         Assert.Equal(new[] { IssueMiseAJour.DelaiDepasse, IssueMiseAJour.NonLancee, IssueMiseAJour.NonLancee }, r.Select(x => x.Issue).ToArray());
     }

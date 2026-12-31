@@ -148,6 +148,8 @@ public partial class RepairToolboxWindow : Window
     private void BtnWindowsUpdate_Click(object sender, RoutedEventArgs e) =>
         new WindowsUpdateWindow { Owner = this }.Show();
 
+    private void BtnLogiciels_Click(object sender, RoutedEventArgs e) => LogicielsWindow.Ouvrir();
+
     private void BtnInPlaceRepair_Click(object sender, RoutedEventArgs e)
     {
         MessageBox.Show(this,

@@ -211,6 +211,12 @@ public static class L
         "Ouvre la fenêtre de mise à jour : liste tout ce qui est disponible, y compris les mises à jour optionnelles et les pilotes que la page Paramètres masque. La recherche contacte Internet (Microsoft Update). Sans les pilotes, un poste rattaché à un serveur de mises à jour interne (WSUS) interroge ce serveur à la place.",
         "Opens the update window: lists everything available, including the optional updates and drivers the Settings page hides. The search contacts the Internet (Microsoft Update). Without drivers, a machine attached to an internal update server (WSUS) queries that server instead.");
 
+    public static string ToolGrpSoftware => Lang.T(" Mises à jour des logiciels ", " Software updates ");
+    public static string ToolSoftwareText => Lang.T(
+        "Voir les logiciels de ce poste qui ont une version plus récente, et mettre à jour ceux que tu choisis.",
+        "See which programs on this machine have a newer version, and update the ones you choose.");
+    public static string ToolSoftware => Lang.T("📦 Mettre à jour les logiciels…", "📦 Update the programs…");
+
     public static string ToolGrpRepair => Lang.T(" Réparations système ", " System repairs ");
     public static string ToolSfc => Lang.T("🧪 sfc /scannow (fichiers système)", "🧪 sfc /scannow (system files)");
     public static string ToolSfcTip => Lang.T("Vérifie et répare les fichiers système Windows (~10 min).",
@@ -577,6 +583,60 @@ public static class L
         "Click “Search for updates” to query Windows Update.");
     public static string WuInstall => Lang.T("⬇ Télécharger et installer la sélection",
                                              "⬇ Download and install the selection");
+
+    // ---------------------------------------------------------------- mises à jour des logiciels (point 15, étape 2-b)
+    public static string SoftTitle => Lang.T("FaultTracePC — Mises à jour des logiciels", "FaultTracePC — Software updates");
+    public static string SoftHeader => Lang.T("📦 Mises à jour des logiciels", "📦 Software updates");
+    public static string SoftIntro => Lang.T(
+        "Coche les logiciels à mettre à jour : rien n'est coché d'avance. La liste vient de winget, l'outil de Microsoft. Les logiciels installés seulement pour un autre compte n'y sont pas.",
+        "Tick the programs to update: nothing is ticked beforehand. The list comes from winget, Microsoft's tool. Programs installed only for another account are not in it.");
+    public static string SoftSearch => Lang.T("🔍 Rechercher", "🔍 Search");
+    public static string SoftSearchTip => Lang.T(
+        "Demande à winget quels logiciels ont une version plus récente. Contacte Internet. La recherche n'installe rien.",
+        "Asks winget which programs have a newer version. Contacts the Internet. The search installs nothing.");
+    public static string SoftCheckAllTip => Lang.T(
+        "Coche tout ce qui est proposé. Les logiciels en gris restent de côté.",
+        "Ticks everything offered. The programs in grey stay out.");
+    public static string SoftSettings => Lang.T("⚙ Réglages du logiciel…", "⚙ Program settings…");
+    public static string SoftSettingsTip => Lang.T(
+        "Sélectionne d'abord une ligne. Permet de ne jamais mettre à jour ce logiciel, ou de donner des paramètres à son installateur.",
+        "Select a line first. Lets you never update this program, or give arguments to its installer.");
+    public static string SoftShowAll => Lang.T("Afficher aussi les logiciels à jour", "Also show up-to-date programs");
+    public static string SoftShowAllTip => Lang.T(
+        "Pour régler d'avance un logiciel qui n'a pas encore de mise à jour.",
+        "To set up a program in advance, before it has an update.");
+    public static string SoftPinsUnknown => Lang.T(
+        "⚠ Impossible de lire les logiciels épinglés dans winget : « Tout cocher » est désactivé. Coche un par un ce que tu veux.",
+        "⚠ The programs pinned in winget could not be read: “Tick everything” is disabled. Tick what you want one by one.");
+    public static string SoftColName => Lang.T("Logiciel", "Program");
+    public static string SoftColInstalled => Lang.T("Installée", "Installed");
+    public static string SoftColNew => Lang.T("Nouvelle", "New");
+    public static string SoftColScope => Lang.T("Installé pour", "Installed for");
+    public static string SoftColState => Lang.T("État", "State");
+    public static string SoftHint => Lang.T("Clique sur « Rechercher » pour commencer.", "Click “Search” to start.");
+    public static string SoftStop => Lang.T("Arrêter après ce logiciel", "Stop after this program");
+    public static string SoftStopTip => Lang.T(
+        "Le logiciel en cours va jusqu'au bout : couper un installateur peut l'abîmer. Les suivants ne sont pas lancés.",
+        "The current program runs to the end: cutting off an installer can damage it. The next ones are not started.");
+    public static string SoftInstall => Lang.T("⬇ Mettre à jour la sélection…", "⬇ Update the selection…");
+
+    public static string SoftSetTitle => Lang.T("Réglages du logiciel", "Program settings");
+    public static string SoftSetNever => Lang.T("Ne jamais mettre à jour ce logiciel", "Never update this program");
+    public static string SoftSetNeverText => Lang.T(
+        "FaultTracePC ne le proposera plus, même avec « Tout cocher ». Le logiciel, lui, peut encore se mettre à jour tout seul.",
+        "FaultTracePC will no longer offer it, even with “Tick everything”. The program itself may still update on its own.");
+    public static string SoftSetArgs => Lang.T("Paramètres pour son installateur (facultatif)", "Arguments for its installer (optional)");
+    public static string SoftSetArgsText => Lang.T(
+        "Pour garder une configuration précise, par exemple l'adresse d'un serveur. Chaque installateur a les siens : ils sont dans la documentation du logiciel.",
+        "To keep a specific configuration, such as a server address. Every installer has its own: they are in the program's documentation.");
+    public static string SoftSetAdd => Lang.T("Les ajouter à ceux de winget (conseillé)", "Add them to winget's own (recommended)");
+    public static string SoftSetReplace => Lang.T(
+        "Remplacer ceux de winget : l'installateur peut alors ouvrir des fenêtres et attendre une réponse",
+        "Replace winget's own: the installer may then open windows and wait for an answer");
+    public static string SoftSetWarning => Lang.T(
+        "N'écris pas de mot de passe ici : ces paramètres sont gardés en clair, dans un fichier et dans le journal de l'installateur. Essaie-les d'abord sur un seul poste : c'est l'installateur qui décide s'il garde la configuration.",
+        "Do not type a password here: these arguments are kept in plain text, in a file and in the installer's log. Try them on a single machine first: the installer decides whether it keeps the configuration.");
+    public static string SoftSetSave => Lang.T("Enregistrer", "Save");
 
     // ---------------------------------------------------------------- assistant « Je ne sais pas ce que j'ai »
     public static string GrTitle => Lang.T("FaultTracePC — Je ne sais pas ce que j'ai",

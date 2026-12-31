@@ -489,6 +489,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Relancer couperait une mise à jour de logiciel en plein travail.
+        if (LogicielsWindow.MiseAJourEnCours)
+        {
+            TxtStatus.Text = Lang.T("Langue enregistrée : prise en compte au prochain démarrage.",
+                                    "Language saved: it will apply at the next start.");
+            return;
+        }
+
         // Les libellés du XAML sont résolus à la CONSTRUCTION de la fenêtre :
         // seule une relance les reconstruit. Écrire « changement appliqué » sans
         // relancer laisserait une interface à moitié traduite.

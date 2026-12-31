@@ -61,6 +61,13 @@ public partial class WindowsUpdateWindow : Window
         public string Category { get; set; } = "";
         public string SizeText { get; set; } = "";
         public string RebootText { get; set; } = "";
+
+        /// <summary>Décide de l'avertissement ; <see cref="RebootText"/> change avec la langue.</summary>
+        public bool RedemarragePossible { get; set; }
+
+        /// <summary>En octets ; 0 si Windows ne la donne pas.</summary>
+        public long Taille { get; set; }
+
         public string KbText { get; set; } = "";
         public string Tooltip { get; set; } = "";
 
@@ -271,10 +278,12 @@ public partial class WindowsUpdateWindow : Window
             {
                 Com = u,
                 Title = GetStr(u, "Title"),
-                Kind = isDriver ? "Pilote" : "Logiciel",
+                Kind = isDriver ? Lang.T("Pilote", "Driver") : Lang.T("Logiciel", "Software"),
                 Category = category,
                 SizeText = size > 0 ? FormatSize(size) : "—",
-                RebootText = reboot switch { 0 => "Non", 1 => "Oui", _ => "Possible" },
+                RebootText = reboot switch { 0 => Lang.T("Non", "No"), 1 => Lang.T("Oui", "Yes"), _ => Lang.T("Possible", "Possible") },
+                RedemarragePossible = reboot != 0,
+                Taille = size,
                 KbText = kbs.Count > 0 ? string.Join(", ", kbs) : "—",
                 IsDriver = isDriver,
                 IsOptional = browseOnly || isDriver,
@@ -327,24 +336,7 @@ public partial class WindowsUpdateWindow : Window
         int n = _rows.Count(r => r.Selected);
         TxtStatus.Text = n == 0
             ? Lang.T("Aucune mise à jour cochée.", "No update ticked.")
-            : Lang.T($"{n} mise(s) à jour cochée(s) — {FormatSize(_rows.Where(r => r.Selected).Sum(SizeOf))} à télécharger.", $"{n} update(s) ticked — {FormatSize(_rows.Where(r => r.Selected).Sum(SizeOf))} to download.");
-    }
-
-    private static long SizeOf(UpdateRow r)
-    {
-        // La taille est déjà formatée pour l'affichage ; on ne rappelle pas le COM
-        // depuis le thread UI. Estimation à partir du texte, uniquement informative.
-        var t = r.SizeText;
-        if (t.Length < 3 || !char.IsDigit(t[0])) return 0;
-        var parts = t.Split(' ');
-        if (parts.Length != 2 || !double.TryParse(parts[0], out var v)) return 0;
-        return parts[1] switch
-        {
-            "Ko" => (long)(v * 1024),
-            "Mo" => (long)(v * 1024 * 1024),
-            "Go" => (long)(v * 1024 * 1024 * 1024),
-            _ => (long)v,
-        };
+            : Lang.T($"{n} mise(s) à jour cochée(s) — {FormatSize(_rows.Where(r => r.Selected).Sum(r => r.Taille))} à télécharger.", $"{n} update(s) ticked — {FormatSize(_rows.Where(r => r.Selected).Sum(r => r.Taille))} to download.");
     }
 
     // ==================================================================
@@ -365,7 +357,7 @@ public partial class WindowsUpdateWindow : Window
             return;
         }
 
-        bool anyReboot = selected.Any(r => r.RebootText != "Non");
+        bool anyReboot = selected.Any(r => r.RedemarragePossible);
         bool anyEula = selected.Any(r => !r.EulaAccepted);
 
         var sb = new StringBuilder();
@@ -444,7 +436,7 @@ public partial class WindowsUpdateWindow : Window
             Lang.T("Session Windows Update perdue — relance la recherche.", "Windows Update session lost — run the search again."));
 
         var collType = Type.GetTypeFromProgID("Microsoft.Update.UpdateColl", throwOnError: false)
-            ?? throw new InvalidOperationException("Microsoft.Update.UpdateColl introuvable.");
+            ?? throw new InvalidOperationException(Lang.T("Microsoft.Update.UpdateColl introuvable.", "Microsoft.Update.UpdateColl not found."));
 
         // 1) Acceptation des CLUF (le pas a été explicitement confirmé par l'utilisateur).
         foreach (var r in selected)
@@ -592,10 +584,10 @@ public partial class WindowsUpdateWindow : Window
 
     private static string FormatSize(long bytes) => bytes switch
     {
-        >= 1024L * 1024 * 1024 => $"{bytes / 1024.0 / 1024 / 1024:0.#} Go",
-        >= 1024L * 1024 => $"{bytes / 1024.0 / 1024:0.#} Mo",
-        >= 1024 => $"{bytes / 1024.0:0} Ko",
-        > 0 => $"{bytes} o",
+        >= 1024L * 1024 * 1024 => $"{bytes / 1024.0 / 1024 / 1024:0.#} " + Lang.T("Go", "GB"),
+        >= 1024L * 1024 => $"{bytes / 1024.0 / 1024:0.#} " + Lang.T("Mo", "MB"),
+        >= 1024 => $"{bytes / 1024.0:0} " + Lang.T("Ko", "KB"),
+        > 0 => $"{bytes} " + Lang.T("o", "B"),
         _ => "—",
     };
 

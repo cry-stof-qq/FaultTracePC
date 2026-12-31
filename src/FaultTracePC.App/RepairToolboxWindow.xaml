@@ -110,6 +110,18 @@
                     </StackPanel>
                 </GroupBox>
 
+                <!-- ============ Logiciels (point 15, étape 2-b) ============ -->
+                <GroupBox Header="{x:Static loc:L.ToolGrpSoftware}" FontSize="13" Padding="8" Margin="0,8,0,4">
+                    <StackPanel>
+                        <TextBlock FontSize="12" Foreground="#44546A" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="{x:Static loc:L.ToolSoftwareText}"/>
+                        <WrapPanel>
+                            <Button Content="{x:Static loc:L.ToolSoftware}" Padding="10,6" Margin="0,0,8,4" FontWeight="SemiBold"
+                                    Click="BtnLogiciels_Click" ToolTip="{x:Static loc:L.SoftSearchTip}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </GroupBox>
+
                 <!-- ============ Réparations système ============ -->
                 <GroupBox Header="{x:Static loc:L.ToolGrpRepair}" FontSize="13" Padding="8" Margin="0,8,0,4">
                     <WrapPanel>

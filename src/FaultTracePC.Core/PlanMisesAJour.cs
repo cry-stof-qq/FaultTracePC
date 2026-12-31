@@ -42,9 +42,7 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
 
         foreach (var id in identifiants)
         {
-            // Deux versions installées côte à côte portent le même identifiant : celle en retard d'abord.
-            var memes = vus.Where(l => l.Identifiant.Equals(id, StringComparison.OrdinalIgnoreCase)).ToList();
-            var logiciel = memes.FirstOrDefault(l => l.MiseAJourDisponible) ?? memes.FirstOrDefault();
+            var logiciel = Choisir(vus, id);
             var decision = choix.Pour(id);
 
             MotifEcarte? motif =
@@ -61,6 +59,16 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
                 decision?.RemplacerParametres ?? false));
         }
         return new(aFaire, ecartes);
+    }
+
+    /// <summary>
+    /// Le logiciel qui porte cet identifiant. Deux versions installées côte à côte portent le même :
+    /// celle qui est en retard d'abord.
+    /// </summary>
+    public static LogicielWinget? Choisir(IReadOnlyList<LogicielWinget> vus, string identifiant)
+    {
+        var memes = vus.Where(l => l.Identifiant.Equals(identifiant, StringComparison.OrdinalIgnoreCase)).ToList();
+        return memes.FirstOrDefault(l => l.MiseAJourDisponible) ?? memes.FirstOrDefault();
     }
 
     /// <summary>
@@ -93,7 +101,10 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
 
     // ------------------------------------------------------------------ phrases
 
-    public static string Phrase(LogicielEcarte e) => e.Nom + Lang.T(" : ", ": ") + e.Motif switch
+    public static string Phrase(LogicielEcarte e) => e.Nom + Lang.T(" : ", ": ") + Phrase(e.Motif);
+
+    /// <summary>La raison seule, pour la colonne « État » de la fenêtre.</summary>
+    public static string Phrase(MotifEcarte motif) => motif switch
     {
         MotifEcarte.ExcluParChoix => Lang.T("laissé de côté, marqué « Ne jamais mettre à jour »", "left out, marked “Never update”"),
         MotifEcarte.Epingle => Lang.T("laissé de côté, épinglé dans winget", "left out, pinned in winget"),
@@ -102,11 +113,12 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
         _ => Lang.T("introuvable, winget ne le voit pas sur ce poste avec ce compte", "not found, winget does not see it on this computer with this account"),
     };
 
-    public static string Phrase(ResultatMiseAJour r)
+    public static string Phrase(ResultatMiseAJour r) => r.Demande.Nom + Lang.T(" : ", ": ") + PhraseSansNom(r);
+
+    public static string PhraseSansNom(ResultatMiseAJour r)
     {
-        var nom = r.Demande.Nom + Lang.T(" : ", ": ");
         var versions = r.VersionApres is null || r.VersionApres == r.VersionAvant ? r.VersionAvant : $"{r.VersionAvant} → {r.VersionApres}";
-        var phrase = nom + r.Issue switch
+        var phrase = r.Issue switch
         {
             IssueMiseAJour.Reussie => Lang.T($"mis à jour, {versions}", $"updated, {versions}"),
             IssueMiseAJour.SansEffet => r.RedemarrageDemande
