@@ -49,7 +49,7 @@ public static class MetteurAJourWinget
         string? avant = null;
         try
         {
-            try { new PackageManagerSettings().SetCallerIdentifier(ListeurWinget.IdentifiantAppelant); } catch { }
+            ReglagesWinget.Preparer();
             var gestionnaire = new PackageManager();
 
             var paquet = Installe(gestionnaire, demande.Identifiant);

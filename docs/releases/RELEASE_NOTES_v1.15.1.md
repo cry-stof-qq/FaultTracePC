@@ -4,6 +4,7 @@
 
 - **A stuck installer is given up after 15 minutes.** Downloads keep their longer limit. The list still stops there, because starting another installer on top would be risky: restart the computer, then start again.
 - **Failures are remembered.** A program whose update got stuck or failed on a computer is flagged, and "Tick everything" skips it until a newer version comes out. You can still tick it yourself.
+- **Programs delivered as archives, remotely.** winget opened them through Windows Explorer, which the system account does not have. They now go through `tar`, which ships with Windows.
 - **Clearer reasons.** winget's error codes are explained. An archive that winget could not open was reported as a failed installer.
 
 Update the console and every computer. The notes below are in French. The full English description of the software is here: **[FaultTracePC — diagnose, monitor and repair a Windows PC](https://palisser.fr/spip.php?article31)**
@@ -40,13 +41,20 @@ Cette version améliore la **mise à jour des logiciels**, après une première 
 - **Chaque poste retient les siens** : le même logiciel peut très bien passer ailleurs.
 - **Un problème passager n'est pas retenu** : réseau coupé, logiciel ouvert, redémarrage en attente.
 
+## Les logiciels livrés en archive, à distance
+
+**Constaté** le même jour : MobaXterm échouait à distance, alors qu'il se mettait à jour depuis une session ouverte sur un poste. Winget ouvre les archives avec l'Explorateur de Windows, fait pour une session avec un bureau ; à distance, il n'y en a pas.
+
+- **À distance, FaultTracePC demande maintenant à winget d'utiliser `tar`**, un outil livré avec Windows.
+- **Dans une session**, rien ne change : les réglages de winget choisis par l'utilisateur sont respectés.
+
 ## Des raisons plus claires
 
 Les codes d'erreur de winget les plus utiles sont expliqués, et écrits une seule fois. Une archive que winget n'avait pas pu ouvrir était présentée, à tort, comme un échec de l'installateur.
 
 ## Limites, dites franchement
 
-- **Certains logiciels ne se mettent pas à jour avec winget**, même lancé directement sur le poste. FaultTracePC le dit, mais ne peut pas le réparer.
+- **Certains logiciels ne se mettent pas à jour avec winget**, ou seulement depuis une session ouverte sur le poste. FaultTracePC le dit. Dans le second cas, utilisez la boîte à outils sur le poste.
 - **Un très gros logiciel** qui télécharge pendant son installation peut dépasser les 15 minutes. Mettez-le à jour à la main.
 
 ## Ce qu'il faut mettre à jour, et où

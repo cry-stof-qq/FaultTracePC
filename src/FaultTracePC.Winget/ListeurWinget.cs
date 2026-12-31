@@ -113,8 +113,7 @@ public static class ListeurWinget
         PackageManager gestionnaire;
         try
         {
-            // Facultatif : nomme l'appelant dans les journaux de winget. Un échec n'empêche rien.
-            try { new PackageManagerSettings().SetCallerIdentifier(IdentifiantAppelant); } catch { }
+            ReglagesWinget.Preparer();
             gestionnaire = new PackageManager();
         }
         catch (Exception e)

@@ -16,6 +16,14 @@ public class MetteurAJourWingetTests
         Assert.False(MetteurAJourWinget.TropLong(TimeSpan.FromMinutes(50), TimeSpan.FromMinutes(10)));
     }
 
+    /// <summary>Winget ignore en silence un texte qu'il ne comprend pas : au moins, que ce soit du JSON juste.</summary>
+    [Fact]
+    public void Sous_le_compte_systeme_les_archives_s_ouvrent_avec_tar()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse(ReglagesWinget.PourLeCompteSysteme);
+        Assert.Equal("tar", json.RootElement.GetProperty("installBehavior").GetProperty("archiveExtractionMethod").GetString());
+    }
+
     /// <summary>L'identifiant vient d'un catalogue extérieur : il ne doit jamais choisir un autre dossier.</summary>
     [Theory]
     [InlineData("GitHub.cli", "GitHub.cli")]
