@@ -181,6 +181,9 @@
                                     Padding="12,6" FontSize="12" Margin="0,0,8,4"
                                     Click="BtnHistoriqueAlertes_Click"
                                     ToolTip="{x:Static loc:L.ParkHistoAlertesTip}"/>
+                            <!-- Point 15, étape 2-c. -->
+                            <Button Content="{x:Static loc:L.ParkSoftware}" Padding="12,6" FontSize="12" Margin="0,0,8,4"
+                                    Click="BtnLogiciels_Click" ToolTip="{x:Static loc:L.ParkSoftwareTip}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,8,4">
                                 <!-- Point 15, lot 1-b2 : décochée par défaut, jamais retenue d'une ouverture
                                      à l'autre — le poste contacte Internet. Cochée, un avertissement

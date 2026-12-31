@@ -4286,6 +4286,17 @@ Lot 1 = **lecture seule** : dire dans le rapport quels logiciels ont une mise à
       - la réponse dit si une **session est ouverte** sur le poste (Explorateur Windows en route), sans nommer personne ;
       - **une seule mise à jour à la fois par poste** (`VerrouMisesAJour`), que la demande vienne de la fenêtre, de la ligne de commande ou de la console ;
       - vérifié chez Claude : 222 tests du banc réduit, application et ligne de commande compilées, syntaxe du script contrôlée. **Le script n'a jamais été exécuté** : pas de PowerShell chez Claude. Essai prêt : `_to_delete\Essai2c`.
+    - **Essai 2-c1 RÉUSSI (31/12/2026, 16:03)**, machine virtuelle, commit c0b2a14, 1 289 tests ; le script a marché dès son premier lancement :
+      - liste en 4 secondes, 10 logiciels vus et 4 en retard, session ouverte bien détectée ; erreur « absent » ; exclusion de la console respectée ; aucune tâche ni aucun dossier laissé sur le poste ;
+      - **arrêt** : l'ordre arrive environ une seconde et demie après le départ. Le premier logiciel (WinMerge 2.16.60.0 → 2.16.60.2) va donc au bout et le suivant n'est pas lancé : c'est bien « arrêter après ce logiciel » ;
+      - la liaison passait par Hyper-V (`-VMName`), **pas encore par WinRM**, qui sert pour un vrai poste.
+    - **2-c2 écrit le 31/12/2026, à essayer** : bouton « 📦 Logiciels du poste… » dans l'onglet Supervision de la console. C'est la même fenêtre que sur le poste local (`ICibleLogiciels` : ce poste, ou un poste distant).
+      - **l'avertissement demandé par l'auteur** est affiché en permanence dans la fenêtre, puis en tête de la confirmation. Juste avant celle-ci, le poste est interrogé de nouveau : la confirmation dit si quelqu'un a une session ouverte **à ce moment-là**, ou qu'on ne peut pas le savoir ;
+      - « Ne jamais mettre à jour » posé sur le poste lui-même : dit comme tel, il ne se change que là-bas. Les réglages faits depuis la console valent pour tous ses postes **et pour le PC de la console** (même fichier) ; la fenêtre des réglages le dit ;
+      - une réponse coupée n'est jamais présentée comme une réussite ; chaque erreur a sa phrase et dit quoi faire ;
+      - chaque mise à jour laisse une trace dans le journal du poste **et** dans celui de la console ;
+      - le poste est joint par son nom Windows. Vérifié chez Claude : 228 tests du banc réduit, application compilée.
+    - **Reste avant la 1.15.0** : essai de 2-c2 par WinRM ; notes de version, README et articles. Plusieurs postes à la fois : plus tard.
     - **Défaut constaté en relisant la fenêtre Windows Update, corrigé dans le même lot** : en anglais, « Pilote », « Logiciel », « Oui », « Non » et les tailles « Ko », « Mo », « Go » restaient en français.
     - **Claude peut maintenant compiler toute l'application avant de livrer**, fenêtres comprises, avec les bibliothèques WPF du paquet NuGet déjà présent chez l'auteur (`microsoft.windowsdesktop.app.runtime.win-x64`). Il ne peut toujours pas l'**afficher** : l'aspect se vérifie chez l'auteur.
     - **À prévoir pour 2-c** : porter le fichier des choix d'un poste à l'autre depuis la console. Le dossier étant réservé aux administrateurs, ne pas proposer de l'ouvrir dans l'Explorateur : Windows y offrirait d'ajouter des droits à l'utilisateur.

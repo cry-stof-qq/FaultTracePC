@@ -417,6 +417,10 @@ public static class L
     public static string ParkRemoteScanDeepLine => Lang.T(
         "\n\nAnalyse des écrans bleus : si WinDbg est installé sur le poste, celui-ci contactera Internet (Microsoft) pour télécharger les symboles.",
         "\n\nBlue screen analysis: if WinDbg is installed on the machine, it will contact the Internet (Microsoft) to download the symbols.");
+    public static string ParkSoftware => Lang.T("📦 Logiciels du poste…", "📦 Machine's programs…");
+    public static string ParkSoftwareTip => Lang.T(
+        "Voir les logiciels du poste sélectionné qui ont une version plus récente, et mettre à jour ceux que tu choisis. Passe par la gestion à distance de Windows, avec ton compte administrateur, comme le déploiement. Le poste contacte Internet.",
+        "See which programs on the selected machine have a newer version, and update the ones you choose. Goes through Windows remote management, with your administrator account, like the deployment. The machine contacts the Internet.");
     public static string ParkOpenReport => Lang.T("📄 Ouvrir le dernier rapport", "📄 Open the last report");
 
     // Point 15, lot 1-b2 : la case de la console pour la recherche winget à distance.
@@ -590,6 +594,12 @@ public static class L
     public static string SoftIntro => Lang.T(
         "Coche les logiciels à mettre à jour : rien n'est coché d'avance. La liste vient de winget, l'outil de Microsoft. Les logiciels installés seulement pour un autre compte n'y sont pas.",
         "Tick the programs to update: nothing is ticked beforehand. The list comes from winget, Microsoft's tool. Programs installed only for another account are not in it.");
+    public static string SoftIntroRemote => Lang.T(
+        "Coche les logiciels à mettre à jour : rien n'est coché d'avance. La liste vient de winget, interrogé sur le poste avec le compte système. Seuls les logiciels installés pour tout le poste y sont, et pas tous.",
+        "Tick the programs to update: nothing is ticked beforehand. The list comes from winget, queried on the machine under the system account. Only programs installed for the whole machine are in it, and not all of them.");
+    public static string SoftRemoteWarning => Lang.T(
+        "⚠ La personne qui travaille sur ce poste ne verra aucun message, et un logiciel peut se fermer pendant sa mise à jour : préviens-la avant.",
+        "⚠ Anyone working on this machine will see no message, and a program may close while it is being updated: warn them first.");
     public static string SoftSearch => Lang.T("🔍 Rechercher", "🔍 Search");
     public static string SoftSearchTip => Lang.T(
         "Demande à winget quels logiciels ont une version plus récente. Contacte Internet. La recherche n'installe rien.",
@@ -621,6 +631,9 @@ public static class L
     public static string SoftInstall => Lang.T("⬇ Mettre à jour la sélection…", "⬇ Update the selection…");
 
     public static string SoftSetTitle => Lang.T("Réglages du logiciel", "Program settings");
+    public static string SoftSetScope => Lang.T(
+        "Ces réglages valent pour tous les postes mis à jour depuis cette console, et pour ce PC.",
+        "These settings apply to every machine updated from this console, and to this PC.");
     public static string SoftSetNever => Lang.T("Ne jamais mettre à jour ce logiciel", "Never update this program");
     public static string SoftSetNeverText => Lang.T(
         "FaultTracePC ne le proposera plus, même avec « Tout cocher ». Le logiciel, lui, peut encore se mettre à jour tout seul.",

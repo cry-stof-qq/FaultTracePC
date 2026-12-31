@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using FaultTracePC.Core;
-using FaultTracePC.Core.Collectors;
 using FaultTracePC.Winget;
 
 namespace FaultTracePC.App;
@@ -20,11 +19,19 @@ namespace FaultTracePC.App;
 /// propriétaire sans leur laisser refuser. Fermer la boîte à outils aurait donc fait disparaître
 /// cette fenêtre au milieu d'une installation.
 ///
+/// ÉTAPE 2-c — la même fenêtre sert pour un poste distant, ouverte depuis la console de parc : seule la
+/// cible change (<see cref="ICibleLogiciels"/>).
+///
 /// Le moteur winget tourne dans des Task.Run (appartement MTA), jamais sur le fil de l'interface.
 /// </summary>
 public partial class LogicielsWindow : Window
 {
     private readonly TriParEnTete _tri;
+    private readonly ICibleLogiciels _cible;
+
+    /// <summary>Ce que le poste distant a dit à la dernière recherche ; null ou vide pour ce poste-ci.</summary>
+    private ChoixLogiciels? _choixDuPoste;
+    private bool? _sessionOuverte;
     private List<Ligne> _lignes = new();
     private IReadOnlyList<LogicielWinget> _vus = Array.Empty<LogicielWinget>();
 
@@ -35,19 +42,29 @@ public partial class LogicielsWindow : Window
     private CancellationTokenSource? _arret;
     private bool _occupe;
 
-    public LogicielsWindow()
+    private LogicielsWindow(ICibleLogiciels cible)
     {
+        _cible = cible;
         InitializeComponent();
         _tri = new TriParEnTete(LvLogiciels);
+        if (cible.Poste is not { } poste) return;
+
+        Title += Lang.T(" sur ", " on ") + poste;
+        TxtEntete.Text += Lang.T(" sur ", " on ") + poste;
+        TxtIntro.Text = L.SoftIntroRemote;
+        TxtInternet.Text = L.ParkRemoteWingetInternet;
+        TxtDistance.Visibility = Visibility.Visible;
     }
 
-    /// <summary>Une seule fenêtre à la fois : deux listes lanceraient deux installateurs ensemble.</summary>
-    public static void Ouvrir()
+    /// <summary>Une seule fenêtre par poste : deux listes lanceraient deux installateurs ensemble.</summary>
+    /// <param name="poste">Nom Windows du poste distant ; null pour ce poste-ci.</param>
+    public static void Ouvrir(string? poste = null)
     {
-        var fenetre = Application.Current.Windows.OfType<LogicielsWindow>().FirstOrDefault();
+        var fenetre = Application.Current.Windows.OfType<LogicielsWindow>()
+            .FirstOrDefault(f => string.Equals(f._cible.Poste, poste, StringComparison.OrdinalIgnoreCase));
         if (fenetre is null)
         {
-            new LogicielsWindow().Show();
+            new LogicielsWindow(poste is null ? new LogicielsDeCePoste() : new LogicielsDUnPosteDistant(poste)).Show();
             return;
         }
         if (fenetre.WindowState == WindowState.Minimized) fenetre.WindowState = WindowState.Normal;
@@ -113,6 +130,7 @@ public partial class LogicielsWindow : Window
             _resultat is { Issue: IssueMiseAJour.Reussie, RedemarrageDemande: false } ok
                 ? Lang.T($"mis à jour (avant : {ok.VersionAvant})", $"updated (before: {ok.VersionAvant})")
             : _resultat is { } r ? PlanMisesAJour.PhraseSansNom(r)
+            : _logiciel.ExcluParLePoste ? Lang.T("laissé de côté, marqué « Ne jamais mettre à jour » sur le poste lui-même", "left out, marked “Never update” on the machine itself")
             : _logiciel.Motif is { } m ? PlanMisesAJour.Phrase(m)
             : string.IsNullOrWhiteSpace(_logiciel.Choix?.Parametres) ? ""
             : Lang.T("paramètres particuliers", "custom arguments"));
@@ -139,20 +157,25 @@ public partial class LogicielsWindow : Window
         // Avant de contacter Internet : sans les exclusions, rien ne pourrait être proposé.
         if (LireLesChoix() is not { } choix) return;
 
-        Occuper(true, Lang.T("Recherche en cours auprès de winget…", "Asking winget…"));
+        Occuper(true, _cible.Poste is { } p
+            ? Lang.T($"Connexion à {p} et recherche… (moins d'une minute en général)", $"Connecting to {p} and searching… (usually under a minute)")
+            : Lang.T("Recherche en cours auprès de winget…", "Asking winget…"));
         try
         {
-            var (vus, (epingles, raison)) = await Task.Run(() => (ListeurWinget.Lister(), WingetCollector.LireEpingles()));
-            if (!vus.Reussie)
+            var releve = await Task.Run(_cible.Lister);
+            _choixDuPoste = releve.DuPoste;
+            _sessionOuverte = releve.SessionOuverte;
+            if (releve.Vus is not { } vus)
             {
                 Afficher(new(), Array.Empty<LogicielWinget>(), Array.Empty<string>());
-                TxtStatut.Text = Lang.T($"winget n'a pas répondu : {vus.Detail}", $"winget did not answer: {vus.Detail}");
+                TxtStatut.Text = releve.Erreur;
                 return;
             }
-            Afficher(LigneLogiciel.Construire(vus.Logiciels, choix, epingles ?? Array.Empty<string>()).Select(l => new Ligne(l)).ToList(),
-                     vus.Logiciels, epingles);
+            Afficher(LigneLogiciel.Construire(vus, choix, releve.Epingles ?? Array.Empty<string>(), _choixDuPoste).Select(l => new Ligne(l)).ToList(),
+                     vus, releve.Epingles);
             // La raison avec l'avertissement : sans elle, un bouton grisé ne s'explique pas (essai 2-b).
-            if (epingles is null) TxtEpingles.Text = L.SoftPinsUnknown + Lang.T($" Raison : {raison}.", $" Reason: {raison}.");
+            if (releve.Epingles is null)
+                TxtEpingles.Text = L.SoftPinsUnknown + Lang.T($" Raison : {releve.RaisonEpingles}.", $" Reason: {releve.RaisonEpingles}.");
             DireOuOnEnEst();
         }
         catch (Exception ex)
@@ -223,7 +246,7 @@ public partial class LogicielsWindow : Window
 
         // Relu à chaque fois : un autre administrateur a pu le changer depuis la recherche.
         if (LireLesChoix() is not { } choix) return;
-        var fenetre = new ReglagesLogicielWindow(ligne.Logiciel, choix.Pour(ligne.Logiciel.Identifiant)) { Owner = this };
+        var fenetre = new ReglagesLogicielWindow(ligne.Logiciel, choix.Pour(ligne.Logiciel.Identifiant), _cible.Poste is not null) { Owner = this };
         if (fenetre.ShowDialog() != true || fenetre.Choix is not { } nouveau) return;
 
         choix.Definir(nouveau);
@@ -239,7 +262,7 @@ public partial class LogicielsWindow : Window
     /// <summary>Remet les lignes d'accord avec les choix et les versions, sans perdre cases ni résultats.</summary>
     private void Reconstruire(ChoixLogiciels choix)
     {
-        var parId = LigneLogiciel.Construire(_vus, choix, _epingles ?? Array.Empty<string>())
+        var parId = LigneLogiciel.Construire(_vus, choix, _epingles ?? Array.Empty<string>(), _choixDuPoste)
             .ToDictionary(l => l.Identifiant, StringComparer.OrdinalIgnoreCase);
         foreach (var l in _lignes)
             if (parId.TryGetValue(l.Logiciel.Identifiant, out var nouveau)) l.Logiciel = nouveau;
@@ -262,18 +285,18 @@ public partial class LogicielsWindow : Window
     {
         if (_occupe) return;
         if (LireLesChoix() is not { } choix) return;
+        if (_cible.Poste is not null && (!await RevoirLePoste() || !IsVisible)) return; // fermée entre-temps
         Reconstruire(choix); // un logiciel exclu entre-temps se décoche ici, avant la confirmation
 
         var coches = _lignes.Where(l => l.Coche).Select(l => l.Logiciel.Identifiant).ToList();
-        var plan = PlanMisesAJour.Preparer(_vus, coches, choix, _epingles ?? Array.Empty<string>());
-        if (plan.AFaire.Count == 0 || !Confirmer(plan)) return;
-
-        using var verrou = VerrouMisesAJour.Prendre();
-        if (verrou is null)
+        var plan = PlanMisesAJour.Preparer(_vus, coches,
+            _choixDuPoste is null ? choix : ChoixLogiciels.Reunir(choix, _choixDuPoste), _epingles ?? Array.Empty<string>());
+        if (plan.AFaire.Count == 0)
         {
-            MessageBox.Show(this, VerrouMisesAJour.Occupe, "FaultTracePC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            DireOuOnEnEst(); // la liste a changé depuis la recherche : le dire plutôt que ne rien faire
             return;
         }
+        if (!Confirmer(plan)) return;
 
         var lignes = _lignes.ToDictionary(l => l.Logiciel.Identifiant, StringComparer.OrdinalIgnoreCase);
         // « Invoke », qui attend, et non « BeginInvoke » : après un clic, la suite d'un « await » passe
@@ -289,42 +312,41 @@ public partial class LogicielsWindow : Window
         BtnArreter.Visibility = Visibility.Visible;
         try
         {
-            var resultats = await Task.Run(() =>
-            {
-                var journaux = JournalMisesAJour.Preparer();
-                return plan.Executer(
-                    // L'arrêt ne vaut qu'entre deux logiciels : couper un installateur en route peut
-                    // laisser un logiciel à moitié installé.
-                    d => MetteurAJourWinget.MettreAJour(d, journaux,
-                        // Sans attendre, elle : winget appelle depuis son propre fil. En retard, elle est ignorée.
-                        etape => Dispatcher.BeginInvoke(() => { if (lignes[d.Identifiant].Resultat is null) lignes[d.Identifiant].Etape = Nommer(etape); }),
-                        CancellationToken.None),
-                    d => Interface(() =>
-                    {
-                        lignes[d.Identifiant].Resultat = null;
-                        lignes[d.Identifiant].Etape = Nommer(EtapeMiseAJour.Attente);
-                        LvLogiciels.ScrollIntoView(lignes[d.Identifiant]);
-                        fait++;
-                        TxtStatut.Text = Lang.T($"Mise à jour {fait} sur {plan.AFaire.Count} : {d.Nom}", $"Update {fait} of {plan.AFaire.Count}: {d.Nom}");
-                    }),
-                    r =>
-                    {
-                        JournalMisesAJour.Ecrire(PlanMisesAJour.Phrase(r));
-                        Interface(() => lignes[r.Demande.Identifiant].Resultat = r);
-                    },
-                    arret);
-            });
+            var suivi = new SuiviMisesAJour(
+                Commence: id => Interface(() =>
+                {
+                    if (!lignes.TryGetValue(id, out var ligne)) return;
+                    ligne.Resultat = null;
+                    ligne.Etape = Nommer(EtapeMiseAJour.Attente);
+                    LvLogiciels.ScrollIntoView(ligne);
+                    fait++;
+                    if (!arret.IsCancellationRequested)
+                        TxtStatut.Text = Lang.T($"Mise à jour {fait} sur {plan.AFaire.Count} : {ligne.Nom}", $"Update {fait} of {plan.AFaire.Count}: {ligne.Nom}");
+                }),
+                // Sans attendre, elle : winget appelle depuis son propre fil. En retard, elle est ignorée.
+                Etape: (id, etape) => Dispatcher.BeginInvoke(() =>
+                {
+                    if (lignes.TryGetValue(id, out var ligne) && ligne.Resultat is null) ligne.Etape = Nommer(etape);
+                }),
+                Fini: r => Interface(() => { if (lignes.TryGetValue(r.Demande.Identifiant, out var ligne)) ligne.Resultat = r; }));
+            var bilan = await Task.Run(() => _cible.Executer(plan, choix, suivi, arret));
 
-            foreach (var r in resultats)
+            foreach (var r in bilan.Resultats)
             {
                 _vus = LigneLogiciel.ApresMiseAJour(_vus, r);
-                var ligne = lignes[r.Demande.Identifiant];
+                if (!lignes.TryGetValue(r.Demande.Identifiant, out var ligne)) continue;
                 ligne.Resultat = r;
                 // Ce qui a échoué ou n'a pas été lancé reste coché, pour pouvoir recommencer.
                 if (r.Issue is IssueMiseAJour.Reussie or IssueMiseAJour.DejaAJour or IssueMiseAJour.SansEffet) ligne.Coche = false;
             }
+            foreach (var l in lignes.Values) l.Etape = null; // réponse coupée : plus rien n'est « en cours » ici
             Reconstruire(choix);
-            TxtStatut.Text = Bilan(resultats);
+            // Après, et non avant : le poste a le dernier mot sur ce qu'il a refusé.
+            foreach (var refus in bilan.Ecartes)
+                if (lignes.TryGetValue(refus.Identifiant, out var ligne)) ligne.Logiciel = ligne.Logiciel with { Motif = refus.Motif };
+            TxtStatut.Text = bilan.Erreur is null ? Bilan(bilan.Resultats, bilan.Ecartes.Count)
+                : bilan.Resultats.Count == 0 ? bilan.Erreur
+                : bilan.Erreur + " " + Bilan(bilan.Resultats, bilan.Ecartes.Count);
         }
         catch (Exception ex)
         {
@@ -340,11 +362,50 @@ public partial class LogicielsWindow : Window
         }
     }
 
+    /// <summary>
+    /// Demande de l'auteur du 31/12/2026 : l'avertissement AVANT de lancer. Une session a pu s'ouvrir
+    /// depuis la recherche ; le poste est donc interrogé de nouveau, quelques secondes.
+    /// </summary>
+    private async Task<bool> RevoirLePoste()
+    {
+        Occuper(true, Lang.T($"Vérification de {_cible.Poste} avant de lancer…", $"Checking {_cible.Poste} before starting…"));
+        try
+        {
+            var releve = await Task.Run(_cible.Lister);
+            if (releve.Vus is not { } vus)
+            {
+                TxtStatut.Text = releve.Erreur;
+                return false;
+            }
+            (_vus, _choixDuPoste, _sessionOuverte) = (vus, releve.DuPoste, releve.SessionOuverte);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("LogicielsWindow.RevoirLePoste", ex);
+            TxtStatut.Text = Lang.T($"La vérification a échoué : {ex.Message}", $"The check failed: {ex.Message}");
+            return false;
+        }
+        finally { Occuper(false, null); }
+    }
+
     private bool Confirmer(PlanMisesAJour plan)
     {
         const int montres = 20;
         var texte = new StringBuilder();
-        texte.AppendLine(Lang.T($"Mettre à jour {plan.AFaire.Count} logiciel(s) ?", $"Update {plan.AFaire.Count} program(s)?")).AppendLine();
+        texte.AppendLine(_cible.Poste is { } p
+            ? Lang.T($"Mettre à jour {plan.AFaire.Count} logiciel(s) sur {p} ?", $"Update {plan.AFaire.Count} program(s) on {p}?")
+            : Lang.T($"Mettre à jour {plan.AFaire.Count} logiciel(s) ?", $"Update {plan.AFaire.Count} program(s)?")).AppendLine();
+        if (_cible.Poste is not null)
+            texte.AppendLine(_sessionOuverte switch
+            {
+                true => Lang.T("⚠ QUELQU'UN A UNE SESSION OUVERTE SUR CE POSTE. Préviens-le avant de continuer : il ne verra aucun message, et un logiciel peut se fermer pendant qu'il travaille.",
+                               "⚠ SOMEONE HAS AN OPEN SESSION ON THIS MACHINE. Warn them before continuing: they will see no message, and a program may close while they are working."),
+                false => Lang.T("Personne n'a de session ouverte sur ce poste en ce moment. Si quelqu'un l'ouvre pendant la mise à jour, il ne verra aucun message.",
+                                "Nobody has an open session on this machine right now. Anyone who opens one during the update will see no message."),
+                _ => Lang.T("⚠ Impossible de savoir si quelqu'un utilise ce poste. Vérifie avant de continuer : il ne verrait aucun message, et un logiciel peut se fermer pendant qu'il travaille.",
+                            "⚠ No way to know whether someone is using this machine. Check before continuing: they would see no message, and a program may close while they are working."),
+            }).AppendLine();
         foreach (var d in plan.AFaire.Take(montres))
         {
             var l = PlanMisesAJour.Choisir(_vus, d.Identifiant)!;
@@ -357,14 +418,18 @@ public partial class LogicielsWindow : Window
             .AppendLine(Lang.T("⚠ En continuant, tu ACCEPTES en ton nom les conditions de licence de leurs éditeurs.",
                                "⚠ By continuing, you ACCEPT their vendors' licence terms in your own name."))
             .AppendLine(Lang.T("• Ils seront téléchargés depuis Internet, puis installés l'un après l'autre.",
-                               "• They will be downloaded from the Internet, then installed one after the other."))
-            .AppendLine(Lang.T("• Enregistre ton travail et ferme ces logiciels : leur installateur peut les fermer sans prévenir.",
-                               "• Save your work and close these programs: their installer may close them without warning."))
+                               "• They will be downloaded from the Internet, then installed one after the other."));
+        if (_cible.Poste is null)
+            texte.AppendLine(Lang.T("• Enregistre ton travail et ferme ces logiciels : leur installateur peut les fermer sans prévenir.",
+                                    "• Save your work and close these programs: their installer may close them without warning."));
+        texte
             .AppendLine(Lang.T("• Si un redémarrage est nécessaire, FaultTracePC le dit et te laisse le faire.",
                                "• If a restart is needed, FaultTracePC says so and leaves it to you."));
 
         return MessageBox.Show(this, texte.ToString(), "FaultTracePC — confirmation",
-            MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+            MessageBoxButton.OKCancel,
+            _cible.Poste is not null && _sessionOuverte != false ? MessageBoxImage.Warning : MessageBoxImage.Question,
+            MessageBoxResult.Cancel) == MessageBoxResult.OK;
     }
 
     private static string Nommer(EtapeMiseAJour etape) => etape switch
@@ -375,12 +440,15 @@ public partial class LogicielsWindow : Window
         _ => Lang.T("démarrage…", "starting…"),
     };
 
-    private static string Bilan(IReadOnlyList<ResultatMiseAJour> resultats)
+    private string Bilan(IReadOnlyList<ResultatMiseAJour> resultats, int ecartes)
     {
         var reussis = resultats.Count(r => r.Issue == IssueMiseAJour.Reussie);
-        return Lang.T($"Terminé : {reussis} mis à jour sur {resultats.Count}.", $"Done: {reussis} updated out of {resultats.Count}.")
-            + (reussis == resultats.Count ? "" : Lang.T(" La colonne « État » dit pourquoi pour les autres.", " The “State” column says why for the others."))
-            + (resultats.Any(r => r.RedemarrageDemande) ? Lang.T(" ⚠ Redémarre le poste quand tu es prêt.", " ⚠ Restart the machine when you are ready.") : "");
+        var demandes = resultats.Count + ecartes;
+        return Lang.T($"Terminé : {reussis} mis à jour sur {demandes}.", $"Done: {reussis} updated out of {demandes}.")
+            + (reussis == demandes ? "" : Lang.T(" La colonne « État » dit pourquoi pour les autres.", " The “State” column says why for the others."))
+            + (resultats.Any(r => r.RedemarrageDemande) ? _cible.Poste is { } p
+                ? Lang.T($" ⚠ {p} doit être redémarré pour finir.", $" ⚠ {p} must be restarted to finish.")
+                : Lang.T(" ⚠ Redémarre le poste quand tu es prêt.", " ⚠ Restart the machine when you are ready.") : "");
     }
 
     private void BtnArreter_Click(object sender, RoutedEventArgs e)

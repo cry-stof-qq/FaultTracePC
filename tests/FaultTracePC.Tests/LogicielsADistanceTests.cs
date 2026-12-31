@@ -95,6 +95,93 @@ public class LogicielsADistanceTests
         Assert.Contains("--software-request", texte);
     }
 
+    // ------------------------------------------------------------------ vu de la console
+
+    private static LogicielWinget Vu(string id) => new("Nom de " + id, id, "1.0", "2.0", true, EtendueInstallation.Machine, "winget");
+    private static readonly SuiviMisesAJour Muet = new(_ => { }, (_, _) => { }, _ => { });
+    private static PlanMisesAJour Plan() => PlanMisesAJour.Preparer([Vu("A.A"), Vu("B.B")], null, Choix(), []);
+
+    [Fact]
+    public void La_liste_du_poste_arrive_avec_ses_exclusions_et_la_session()
+    {
+        var cible = new LogicielsDUnPosteDistant("PC", (d, _, recu) =>
+        {
+            Assert.Null(d.Identifiants); // lister n'est jamais une demande de mise à jour
+            recu(new(TypeDeMessage.Liste) { Logiciels = [Vu("A.A")], Choix = Choix(new ChoixLogiciel { Identifiant = "A.A", JamaisMettreAJour = true }), SessionOuverte = true });
+            recu(new(TypeDeMessage.Fin));
+        });
+        var r = cible.Lister();
+        Assert.Null(r.Erreur);
+        Assert.Equal(true, r.SessionOuverte);
+
+        var ligne = LigneLogiciel.Construire(r.Vus!, Choix(), r.Epingles!, r.DuPoste).Single();
+        Assert.Equal(MotifEcarte.ExcluParChoix, ligne.Motif);
+        Assert.True(ligne.ExcluParLePoste);
+        // Exclu aussi dans la console : c'est là qu'on peut le changer, on ne renvoie pas vers le poste.
+        Assert.False(LigneLogiciel.Construire(r.Vus!, r.DuPoste!, r.Epingles!, r.DuPoste).Single().ExcluParLePoste);
+    }
+
+    [Fact]
+    public void Une_reponse_coupee_n_est_jamais_une_reussite()
+    {
+        var cible = new LogicielsDUnPosteDistant("PC", (d, _, recu) =>
+            recu(new(TypeDeMessage.Resultat) { Resultat = new(new(d.Identifiants![0], "A"), IssueMiseAJour.Reussie, "1.0", "2.0") }));
+        var b = cible.Executer(Plan(), Choix(), Muet, default);
+        Assert.Single(b.Resultats);
+        Assert.NotNull(b.Erreur);
+
+        var muette = new LogicielsDUnPosteDistant("PC", (_, _, _) => { });
+        Assert.NotNull(muette.Lister().Erreur);
+        Assert.Null(muette.Lister().Vus);
+        Assert.NotNull(muette.Executer(Plan(), Choix(), Muet, default).Erreur);
+    }
+
+    [Fact]
+    public void Un_logiciel_ecarte_par_le_poste_compte_comme_une_reponse()
+    {
+        var cible = new LogicielsDUnPosteDistant("PC", (d, _, recu) =>
+        {
+            recu(new(TypeDeMessage.Ecarte) { Ecarte = new("A.A", "A", MotifEcarte.ExcluParChoix) });
+            recu(new(TypeDeMessage.Resultat) { Resultat = new(new("B.B", "B"), IssueMiseAJour.Reussie, "1.0", "2.0") });
+        });
+        var b = cible.Executer(Plan(), Choix(), Muet, default);
+        Assert.Null(b.Erreur);
+        Assert.Equal("A.A", b.Ecartes.Single().Identifiant);
+    }
+
+    [Fact]
+    public void Chaque_code_a_sa_phrase_et_nomme_le_poste()
+    {
+        var phrases = new[] { "connexion", "absent", "muet", "perdu", "occupe", "choix", "winget", "script" }
+            .Select(c => LogicielsDUnPosteDistant.Phrase(c, "x", "PC-1")).ToList();
+        Assert.Equal(phrases.Count, phrases.Distinct().Count());
+        Assert.All(phrases, p => Assert.StartsWith("PC-1", p));
+    }
+
+    [Fact]
+    public void Seul_un_nom_de_machine_part_dans_la_ligne_de_commande()
+    {
+        foreach (var bon in new[] { "PC-01", "salle12.exemple.fr", "a_b" }) Assert.True(TransportParScript.NomValable(bon));
+        foreach (var mauvais in new[] { "", "-Sortie", "a b", "a;b", "a\"b", "a$b", "é" }) Assert.False(TransportParScript.NomValable(mauvais));
+    }
+
+    [Fact]
+    public void Une_ligne_en_cours_d_ecriture_attend_le_tour_suivant()
+    {
+        var chemin = Path.GetTempFileName();
+        try
+        {
+            var lecteur = new LecteurDeLignes(chemin);
+            Assert.Empty(lecteur.Nouvelles());
+            File.AppendAllText(chemin, "un\ndeu");
+            Assert.Equal(new[] { "un" }, lecteur.Nouvelles().ToArray());
+            Assert.Empty(lecteur.Nouvelles());
+            File.AppendAllText(chemin, "x é\n");
+            Assert.Equal(new[] { "deux é" }, lecteur.Nouvelles().ToArray());
+        }
+        finally { File.Delete(chemin); }
+    }
+
     [Fact]
     public void Une_seule_mise_a_jour_a_la_fois()
     {

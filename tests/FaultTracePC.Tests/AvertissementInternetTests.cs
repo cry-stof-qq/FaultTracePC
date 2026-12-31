@@ -28,6 +28,7 @@ public class AvertissementInternetTests
     [InlineData("ParkRemoteScanDeepLine")]
     [InlineData("ParkRemoteWingetTip")]
     [InlineData("SoftSearchTip")]
+    [InlineData("ParkSoftwareTip")]
     public void Ce_qui_contacte_Internet_le_dit_dans_les_deux_langues(string nom)
     {
         var texte = Regex.Match(TextesDeLApplication(), $@"string {nom} => Lang\.T\((.*?)\);\r?\n", RegexOptions.Singleline);

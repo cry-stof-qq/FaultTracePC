@@ -13,6 +13,9 @@ public sealed record LigneLogiciel(
     string Identifiant, string Nom, string VersionInstallee, string? VersionDisponible,
     EtendueInstallation Etendue, bool EnRetard, MotifEcarte? Motif, ChoixLogiciel? Choix)
 {
+    /// <summary>« Ne jamais mettre à jour » vient du poste distant, pas de la console : il ne se change que là-bas.</summary>
+    public bool ExcluParLePoste { get; init; }
+
     public bool VersionInconnue => string.Equals(VersionInstallee, "Unknown", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
@@ -21,19 +24,23 @@ public sealed record LigneLogiciel(
     /// raison : une liste qui les cacherait se lirait « il n'y a rien ». Fonction pure.
     /// </summary>
     public static IReadOnlyList<LigneLogiciel> Construire(
-        IReadOnlyList<LogicielWinget> vus, ChoixLogiciels choix, IReadOnlyCollection<string> epingles)
+        IReadOnlyList<LogicielWinget> vus, ChoixLogiciels choix, IReadOnlyCollection<string> epingles, ChoixLogiciels? duPoste = null)
     {
         var identifiants = vus.Where(l => l.Catalogue is not null).Select(l => l.Identifiant)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         // Le même tri que celui qui décidera de ce qui est lancé : la liste ne peut pas dire autre chose.
-        var motifs = PlanMisesAJour.Preparer(vus, identifiants, choix, epingles).Ecartes
+        var ensemble = duPoste is null ? choix : ChoixLogiciels.Reunir(choix, duPoste);
+        var motifs = PlanMisesAJour.Preparer(vus, identifiants, ensemble, epingles).Ecartes
             .ToDictionary(e => e.Identifiant, e => e.Motif, StringComparer.OrdinalIgnoreCase);
 
         return identifiants.Select(id =>
             {
                 var l = PlanMisesAJour.Choisir(vus, id)!;
                 return new LigneLogiciel(l.Identifiant, l.Nom, l.VersionInstallee, l.VersionDisponible, l.Etendue,
-                    l.MiseAJourDisponible, motifs.TryGetValue(id, out var m) ? m : null, choix.Pour(id));
+                    l.MiseAJourDisponible, motifs.TryGetValue(id, out var m) ? m : null, ensemble.Pour(id))
+                {
+                    ExcluParLePoste = m == MotifEcarte.ExcluParChoix && motifs.ContainsKey(id) && choix.Pour(id)?.JamaisMettreAJour != true,
+                };
             })
             .OrderBy(l => l.Nom, StringComparer.CurrentCultureIgnoreCase).ToList();
     }

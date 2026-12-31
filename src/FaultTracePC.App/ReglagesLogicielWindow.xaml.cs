@@ -15,11 +15,12 @@ public partial class ReglagesLogicielWindow : Window
     /// <summary>Le choix validé ; null tant que rien n'est validé.</summary>
     public ChoixLogiciel? Choix { get; private set; }
 
-    public ReglagesLogicielWindow(LigneLogiciel logiciel, ChoixLogiciel? actuel)
+    public ReglagesLogicielWindow(LigneLogiciel logiciel, ChoixLogiciel? actuel, bool distant)
     {
         _logiciel = logiciel;
         InitializeComponent();
         TxtNom.Text = logiciel.Nom;
+        if (distant) TxtPortee.Visibility = Visibility.Visible;
         TxtIdentifiant.Text = logiciel.Identifiant;
         ChkJamais.IsChecked = actuel?.JamaisMettreAJour == true;
         TxtParametres.Text = actuel?.Parametres ?? "";

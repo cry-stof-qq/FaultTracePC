@@ -970,6 +970,15 @@ public partial class ParkWindow : Window
         }
     }
 
+    /// <summary>
+    /// POINT 15, ÉTAPE 2-c — par le NOM WINDOWS du poste, pas son adresse : la gestion à distance d'un
+    /// domaine refuse une adresse. Le jeton de supervision ne sert pas ici.
+    /// </summary>
+    private void BtnLogiciels_Click(object sender, RoutedEventArgs e)
+    {
+        if (UnSeulPoste() is { } row) LogicielsWindow.Ouvrir(row.Name);
+    }
+
     private async Task DownloadAndOpenReportAsync(ParkMachine machine, string name)
     {
         if (SansJeton(machine)) return;
