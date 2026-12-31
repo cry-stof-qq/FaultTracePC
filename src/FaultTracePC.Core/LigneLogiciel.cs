@@ -16,6 +16,9 @@ public sealed record LigneLogiciel(
     /// <summary>« Ne jamais mettre à jour » vient du poste distant, pas de la console : il ne se change que là-bas.</summary>
     public bool ExcluParLePoste { get; init; }
 
+    /// <summary>Cette version a déjà bloqué ou échoué ici : « Tout cocher » passe son tour, on peut la cocher.</summary>
+    public EchecRetenu? Echec { get; init; }
+
     public bool VersionInconnue => string.Equals(VersionInstallee, "Unknown", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
@@ -24,7 +27,8 @@ public sealed record LigneLogiciel(
     /// raison : une liste qui les cacherait se lirait « il n'y a rien ». Fonction pure.
     /// </summary>
     public static IReadOnlyList<LigneLogiciel> Construire(
-        IReadOnlyList<LogicielWinget> vus, ChoixLogiciels choix, IReadOnlyCollection<string> epingles, ChoixLogiciels? duPoste = null)
+        IReadOnlyList<LogicielWinget> vus, ChoixLogiciels choix, IReadOnlyCollection<string> epingles, ChoixLogiciels? duPoste = null,
+        IReadOnlyList<EchecRetenu>? echecs = null)
     {
         var identifiants = vus.Where(l => l.Catalogue is not null).Select(l => l.Identifiant)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -40,6 +44,7 @@ public sealed record LigneLogiciel(
                     l.MiseAJourDisponible, motifs.TryGetValue(id, out var m) ? m : null, ensemble.Pour(id))
                 {
                     ExcluParLePoste = m == MotifEcarte.ExcluParChoix && motifs.ContainsKey(id) && choix.Pour(id)?.JamaisMettreAJour != true,
+                    Echec = EchecsMisesAJour.Pour(echecs ?? [], l),
                 };
             })
             .OrderBy(l => l.Nom, StringComparer.CurrentCultureIgnoreCase).ToList();

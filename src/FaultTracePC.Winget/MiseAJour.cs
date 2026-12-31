@@ -16,11 +16,13 @@ namespace FaultTracePC.Winget;
 /// Vrai : ces paramètres REMPLACENT ceux que winget aurait donnés, y compris ceux qui rendent
 /// l'installation silencieuse. Faux : ils s'y ajoutent.
 /// </param>
+/// <param name="VersionProposee">Version que winget propose ; sert à se souvenir d'un échec, pas à la choisir.</param>
 public sealed record DemandeMiseAJour(
     string Identifiant,
     string Nom,
     string? Parametres = null,
-    bool RemplacerParametres = false);
+    bool RemplacerParametres = false,
+    string? VersionProposee = null);
 
 /// <summary>Comment une mise à jour s'est terminée.</summary>
 public enum IssueMiseAJour

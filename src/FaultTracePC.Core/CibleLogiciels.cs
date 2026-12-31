@@ -12,7 +12,8 @@ namespace FaultTracePC.Core;
 /// <param name="SessionOuverte">Poste distant : quelqu'un y a une session. Null : on ne sait pas.</param>
 public sealed record ReleveLogiciels(
     IReadOnlyList<LogicielWinget>? Vus, IReadOnlyCollection<string>? Epingles = null, string? RaisonEpingles = null,
-    ChoixLogiciels? DuPoste = null, bool? SessionOuverte = null, string? Erreur = null);
+    ChoixLogiciels? DuPoste = null, bool? SessionOuverte = null, string? Erreur = null,
+    IReadOnlyList<EchecRetenu>? Echecs = null);
 
 /// <summary>Ce que la fenêtre veut savoir au fur et à mesure. Appelé depuis un autre fil que le sien.</summary>
 public sealed record SuiviMisesAJour(
@@ -46,7 +47,7 @@ public sealed class LogicielsDeCePoste : ICibleLogiciels
         if (!vus.Reussie)
             return new(null, Erreur: Lang.T($"winget n'a pas répondu : {vus.Detail}", $"winget did not answer: {vus.Detail}"));
         var (epingles, raison) = WingetCollector.LireEpingles();
-        return new(vus.Logiciels, epingles, raison);
+        return new(vus.Logiciels, epingles, raison, Echecs: EchecsMisesAJour.Lire());
     }
 
     public BilanMisesAJour Executer(PlanMisesAJour plan, ChoixLogiciels console, SuiviMisesAJour suivi, CancellationToken arret)
@@ -63,6 +64,7 @@ public sealed class LogicielsDeCePoste : ICibleLogiciels
             r =>
             {
                 JournalMisesAJour.Ecrire(PlanMisesAJour.Phrase(r));
+                EchecsMisesAJour.Noter(r);
                 suivi.Fini(r);
             },
             arret);
@@ -91,7 +93,7 @@ public sealed class LogicielsDUnPosteDistant : ICibleLogiciels
         _transport(new(DemandeDistante.FormatActuel, null, new ChoixLogiciels { Format = ChoixLogiciels.FormatActuel }), CancellationToken.None, m =>
         {
             if (m is { Type: TypeDeMessage.Liste, Logiciels: { } vus, Choix: { } choix })
-                releve = new(vus, Array.Empty<string>(), DuPoste: choix, SessionOuverte: m.SessionOuverte);
+                releve = new(vus, Array.Empty<string>(), DuPoste: choix, SessionOuverte: m.SessionOuverte, Echecs: m.Echecs);
             else if (m.Type == TypeDeMessage.Erreur) erreur ??= Phrase(m.Code, m.Detail, _poste);
         });
         return releve ?? new(null, Erreur: erreur ?? Phrase("coupe", null, _poste));

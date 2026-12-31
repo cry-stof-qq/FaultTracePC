@@ -38,6 +38,9 @@ public sealed record MessageDistant(TypeDeMessage Type)
     /// </summary>
     public bool? SessionOuverte { get; init; }
 
+    /// <summary>Liste : échecs retenus par le poste. Absent d'un poste en 1.15.0.</summary>
+    public IReadOnlyList<EchecRetenu>? Echecs { get; init; }
+
     public LogicielEcarte? Ecarte { get; init; }
     public string? Identifiant { get; init; }
     public EtapeMiseAJour? Etape { get; init; }

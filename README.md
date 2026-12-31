@@ -175,7 +175,7 @@ Internet say so, next to them or in their tooltip.
 
 | Format | For whom | How |
 |---|---|---|
-| **MSI** | Permanent install, GPO deployment | `msiexec /i FaultTracePC-1.15.0.msi` (or double-click) |
+| **MSI** | Permanent install, GPO deployment | `msiexec /i FaultTracePC-1.15.1.msi` (or double-click) |
 | **Portable (.zip)** | USB-stick troubleshooting, nothing to install | Unzip, run `FaultTracePC.exe` |
 
 Both are on the [Releases page](../../releases). No prerequisites: the .NET
@@ -183,7 +183,7 @@ runtime is bundled. **Windows 10 or 11, 64-bit, administrator rights** (required
 to read dumps and full system logs).
 
 To set the language for a whole machine at deployment time:
-`msiexec /i FaultTracePC-1.15.0.msi FTPCLANG=en /qn`. It is a default — a user's
+`msiexec /i FaultTracePC-1.15.1.msi FTPCLANG=en /qn`. It is a default — a user's
 own choice in the application still wins.
 
 **Deploying to several machines:** the full procedure — master secret,
@@ -227,7 +227,8 @@ FaultTracePC.Cli.exe --update-software all --accept-package-agreements
 # exit codes: 0 all done · 1 at least one requested program was not updated · 3 error
 ```
 
-"all" leaves out the programs marked "Never update" and those pinned in winget.
+"all" leaves out the programs marked "Never update", those pinned in winget, and
+those whose proposed version already got stuck or failed on this machine.
 winget identifiers separated by commas can be given instead.
 
 ## Limits — stated honestly
@@ -284,7 +285,7 @@ Produce the distributables:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Zip
-powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.15.0
+powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.15.1
 ```
 
 ## Architecture

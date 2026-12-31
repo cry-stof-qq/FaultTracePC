@@ -605,8 +605,8 @@ public static class L
         "Demande à winget quels logiciels ont une version plus récente. Contacte Internet. La recherche n'installe rien.",
         "Asks winget which programs have a newer version. Contacts the Internet. The search installs nothing.");
     public static string SoftCheckAllTip => Lang.T(
-        "Coche tout ce qui est proposé. Les logiciels en gris restent de côté.",
-        "Ticks everything offered. The programs in grey stay out.");
+        "Coche tout ce qui est proposé. Restent de côté : les logiciels en gris, et ceux qui ont déjà bloqué ou échoué sur ce poste. Ces derniers peuvent être cochés à la main.",
+        "Ticks everything offered. Left out: the programs in grey, and those that already got stuck or failed on this machine. The latter can be ticked by hand.");
     public static string SoftSettings => Lang.T("⚙ Réglages du logiciel…", "⚙ Program settings…");
     public static string SoftSettingsTip => Lang.T(
         "Sélectionne d'abord une ligne. Permet de ne jamais mettre à jour ce logiciel, ou de donner des paramètres à son installateur.",

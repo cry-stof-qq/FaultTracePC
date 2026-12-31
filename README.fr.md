@@ -160,7 +160,7 @@ un poste sans accès Internet, l'échec est annoncé clairement et ne bloque rie
 
 | Format | Pour qui | Comment |
 |---|---|---|
-| **MSI** | Installation durable, déploiement par GPO | `msiexec /i FaultTracePC-1.15.0.msi` (ou double-clic) |
+| **MSI** | Installation durable, déploiement par GPO | `msiexec /i FaultTracePC-1.15.1.msi` (ou double-clic) |
 | **Portable (.zip)** | Dépannage sur clé USB, rien à installer | Décompresser, lancer `FaultTracePC.exe` |
 
 Les deux sont disponibles dans les [Releases](../../releases). Aucun prérequis :
@@ -168,7 +168,7 @@ le runtime .NET est inclus. **Windows 10 ou 11, 64 bits, droits administrateur**
 (nécessaires pour lire les dumps et les journaux système).
 
 Pour imposer la langue à tout un poste au déploiement :
-`msiexec /i FaultTracePC-1.15.0.msi FTPCLANG=en /qn`. C'est un défaut — le choix
+`msiexec /i FaultTracePC-1.15.1.msi FTPCLANG=en /qn`. C'est un défaut — le choix
 qu'un utilisateur fait dans l'application reste prioritaire.
 
 **Déploiement sur plusieurs postes :** la procédure complète — secret maître,
@@ -207,8 +207,9 @@ FaultTracePC.Cli.exe --update-software all --accept-package-agreements
 # codes de sortie : 0 tout est fait · 1 au moins un logiciel demandé n'a pas été mis à jour · 3 erreur
 ```
 
-« all » laisse de côté les logiciels marqués « Ne jamais mettre à jour » et ceux
-épinglés dans winget. À sa place, on peut donner des identifiants winget séparés
+« all » laisse de côté les logiciels marqués « Ne jamais mettre à jour », ceux
+épinglés dans winget, et ceux dont la version proposée a déjà bloqué ou échoué
+sur ce poste. À sa place, on peut donner des identifiants winget séparés
 par des virgules.
 
 ## Langue
@@ -278,7 +279,7 @@ Produire les distribuables :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Zip
-powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.15.0
+powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.15.1
 ```
 
 ## Architecture

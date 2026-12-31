@@ -5,6 +5,17 @@ namespace FaultTracePC.Tests;
 
 public class MetteurAJourWingetTests
 {
+    /// <summary>1.15.1 : le téléchargement garde son temps, l'installateur a le sien.</summary>
+    [Fact]
+    public void Un_installateur_bloque_est_abandonne_sans_presser_un_telechargement()
+    {
+        Assert.False(MetteurAJourWinget.TropLong(TimeSpan.FromMinutes(44), null));
+        Assert.True(MetteurAJourWinget.TropLong(TimeSpan.FromMinutes(46), null));
+        Assert.True(MetteurAJourWinget.TropLong(TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(16)));
+        // Quarante minutes de téléchargement, puis dix d'installation : on attend encore.
+        Assert.False(MetteurAJourWinget.TropLong(TimeSpan.FromMinutes(50), TimeSpan.FromMinutes(10)));
+    }
+
     /// <summary>L'identifiant vient d'un catalogue extérieur : il ne doit jamais choisir un autre dossier.</summary>
     [Theory]
     [InlineData("GitHub.cli", "GitHub.cli")]

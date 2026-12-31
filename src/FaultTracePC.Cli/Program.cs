@@ -406,7 +406,8 @@ internal static class Program
               --update-software <all|identifiant[,identifiant…]> --accept-package-agreements
                                  Met à jour ces logiciels, l'un après l'autre, puis quitte.
                                  « all » : tous ceux qui sont en retard, sauf ceux marqués
-                                 « Ne jamais mettre à jour » ou épinglés dans winget. La
+                                 « Ne jamais mettre à jour » ou épinglés dans winget, et
+                                 ceux dont cette version a déjà échoué ici. La
                                  seconde option accepte les conditions des éditeurs : elle
                                  est obligatoire. Contacte Internet.
                                  Codes : 0 tout est fait, 1 au moins un logiciel demandé
@@ -467,7 +468,8 @@ internal static class Program
               --update-software <all|id[,id…]> --accept-package-agreements
                                  Updates these programs, one after the other, then exits.
                                  "all": every program that is out of date, except those
-                                 marked "Never update" or pinned in winget. The second
+                                 marked "Never update" or pinned in winget, and those
+                                 whose current version already failed here. The second
                                  option accepts the vendors' terms: it is mandatory.
                                  Contacts the Internet.
                                  Codes: 0 all done, 1 at least one requested program was

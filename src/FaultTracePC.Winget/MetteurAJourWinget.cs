@@ -27,6 +27,17 @@ public static class MetteurAJourWinget
     /// <summary>Téléchargement compris. Un gros logiciel sur une liaison lente dépasse largement dix minutes.</summary>
     public static readonly TimeSpan DelaiMaximal = TimeSpan.FromMinutes(45);
 
+    /// <summary>
+    /// Une fois l'installateur lancé (go de l'auteur le 31/12/2026). Sous le compte système, une fenêtre
+    /// qui attend une réponse est invisible : l'installateur resterait bloqué sans fin (CopyTrans Studio).
+    /// </summary>
+    public static readonly TimeSpan DelaiInstallation = TimeSpan.FromMinutes(15);
+
+    /// <summary>Faut-il cesser d'attendre ? Fonction pure.</summary>
+    /// <param name="installation">Temps depuis que l'installateur est lancé ; null s'il ne l'est pas encore.</param>
+    internal static bool TropLong(TimeSpan total, TimeSpan? installation) =>
+        installation is { } i ? i > DelaiInstallation : total > DelaiMaximal;
+
     /// <summary>Temps laissé à winget pour s'arrêter après une demande d'annulation.</summary>
     private static readonly TimeSpan DelaiApresAnnulation = TimeSpan.FromMinutes(1);
 
@@ -102,31 +113,33 @@ public static class MetteurAJourWinget
         IAsyncOperationWithProgress<InstallResult, InstallProgress> operation, Stopwatch chrono,
         Action<EtapeMiseAJour>? avancement, CancellationToken arret)
     {
-        if (avancement is not null)
+        var verrou = new object();
+        EtapeMiseAJour? derniere = null;
+        TimeSpan? installeDepuis = null;
+        // Un suivi impossible, ou une erreur de l'appelant, n'empêche pas la mise à jour. Sans suivi,
+        // seul le délai total compte.
+        try
         {
-            var verrou = new object();
-            EtapeMiseAJour? derniere = null;
-            // Un suivi impossible, ou une erreur de l'appelant, n'empêche pas la mise à jour.
-            try
+            operation.Progress = (_, p) =>
             {
-                operation.Progress = (_, p) =>
+                var etape = Etape(p.State);
+                lock (verrou)
                 {
-                    var etape = Etape(p.State);
-                    lock (verrou)
-                    {
-                        if (derniere == etape) return;
-                        derniere = etape;
-                    }
-                    try { avancement(etape); } catch { }
-                };
-            }
-            catch { }
+                    if (derniere == etape) return;
+                    derniere = etape;
+                    if (etape is EtapeMiseAJour.Installation or EtapeMiseAJour.Finition) installeDepuis ??= chrono.Elapsed;
+                }
+                try { avancement?.Invoke(etape); } catch { }
+            };
         }
+        catch { }
 
         while (operation.Status == AsyncStatus.Started)
         {
+            TimeSpan? installation;
+            lock (verrou) installation = chrono.Elapsed - installeDepuis;
             IssueMiseAJour? motif = arret.IsCancellationRequested ? IssueMiseAJour.Annulee
-                                  : chrono.Elapsed > DelaiMaximal ? IssueMiseAJour.DelaiDepasse : null;
+                                  : TropLong(chrono.Elapsed, installation) ? IssueMiseAJour.DelaiDepasse : null;
             if (motif is not null)
             {
                 operation.Cancel();

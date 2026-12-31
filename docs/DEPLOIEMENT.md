@@ -363,6 +363,14 @@ système, puis disparaît. Si la liaison tombe, la mise à jour en cours continu
 Chaque mise à jour est notée dans `C:\ProgramData\FaultTracePC\MisesAJour`, sur
 le poste et sur la console.
 
+**Un installateur peut rester bloqué**, par exemple parce qu'il ouvre une fenêtre
+que personne ne voit sous le compte système. À partir de la 1.15.1, FaultTracePC
+l'abandonne après 15 minutes d'installation et arrête la liste : lancer un second
+installateur par-dessus le premier serait risqué. **Redémarrer alors le poste**,
+puis relancer. Ce logiciel, comme ceux dont la mise à jour a échoué, est ensuite
+signalé, et « Tout cocher » passe son tour jusqu'à une version plus récente. Il
+reste possible de le cocher à la main.
+
 Limite : sous le compte système, winget ne voit que les logiciels installés pour
 tout le poste, et pas tous. Les épingles de winget, propres à chaque utilisateur,
 n'y sont pas visibles non plus : utiliser « Ne jamais mettre à jour ».

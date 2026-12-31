@@ -19,6 +19,12 @@ public enum MotifEcarte
 
     /// <summary>Winget ne voit pas ce logiciel sur ce poste, avec ce compte.</summary>
     PasVu,
+
+    /// <summary>
+    /// Cette même version a déjà bloqué ou échoué sur ce poste. Seulement pour « tout » : un logiciel
+    /// demandé par son nom est essayé de nouveau.
+    /// </summary>
+    DejaEchoue,
 }
 
 public sealed record LogicielEcarte(string Identifiant, string Nom, MotifEcarte Motif);
@@ -32,8 +38,10 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
     /// <param name="vus">Ce que winget voit sur ce poste.</param>
     /// <param name="demandes">Identifiants cochés ; null pour « tout ce qui est en retard ».</param>
     /// <param name="epingles">Identifiants épinglés dans winget ; vide si on n'a pas pu les lire.</param>
+    /// <param name="echecs">Échecs retenus sur ce poste ; ne comptent que pour « tout ».</param>
     public static PlanMisesAJour Preparer(
-        IReadOnlyList<LogicielWinget> vus, IReadOnlyCollection<string>? demandes, ChoixLogiciels choix, IReadOnlyCollection<string> epingles)
+        IReadOnlyList<LogicielWinget> vus, IReadOnlyCollection<string>? demandes, ChoixLogiciels choix, IReadOnlyCollection<string> epingles,
+        IReadOnlyList<EchecRetenu>? echecs = null)
     {
         var aFaire = new List<DemandeMiseAJour>();
         var ecartes = new List<LogicielEcarte>();
@@ -51,12 +59,13 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
                 : epingles.Contains(id, StringComparer.OrdinalIgnoreCase) ? MotifEcarte.Epingle
                 : logiciel.VersionInconnue ? MotifEcarte.VersionInconnue
                 : !logiciel.MiseAJourDisponible ? MotifEcarte.DejaAJour
+                : demandes is null && EchecsMisesAJour.Pour(echecs ?? [], logiciel) is not null ? MotifEcarte.DejaEchoue
                 : null;
 
             if (motif is { } m) ecartes.Add(new(id, logiciel?.Nom ?? id, m));
             else aFaire.Add(new(logiciel!.Identifiant, logiciel.Nom,
                 string.IsNullOrWhiteSpace(decision?.Parametres) ? null : decision!.Parametres.Trim(),
-                decision?.RemplacerParametres ?? false));
+                decision?.RemplacerParametres ?? false, logiciel.VersionDisponible));
         }
         return new(aFaire, ecartes);
     }
@@ -109,6 +118,8 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
         MotifEcarte.ExcluParChoix => Lang.T("laissé de côté, marqué « Ne jamais mettre à jour »", "left out, marked “Never update”"),
         MotifEcarte.Epingle => Lang.T("laissé de côté, épinglé dans winget", "left out, pinned in winget"),
         MotifEcarte.VersionInconnue => Lang.T("laissé de côté, winget ne connaît pas la version installée", "left out, winget does not know the installed version"),
+        MotifEcarte.DejaEchoue => Lang.T("laissé de côté, cette version a déjà bloqué ou échoué sur ce poste ; donne son identifiant pour réessayer",
+                                         "left out, this version already got stuck or failed on this machine; give its identifier to try again"),
         MotifEcarte.DejaAJour => Lang.T("rien à faire, aucune version plus récente", "nothing to do, no newer version"),
         _ => Lang.T("introuvable, winget ne le voit pas sur ce poste avec ce compte", "not found, winget does not see it on this computer with this account"),
     };
@@ -126,7 +137,7 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
                 : Lang.T($"winget annonce une réussite, mais la version est restée en {versions}", $"winget reports success, but the version is still {versions}"),
             IssueMiseAJour.DejaAJour => Lang.T($"rien à faire, déjà à jour ({versions})", $"nothing to do, already up to date ({versions})"),
             IssueMiseAJour.Introuvable => Lang.T("introuvable, winget ne le voit plus sur ce poste", "not found, winget no longer sees it on this computer"),
-            IssueMiseAJour.DelaiDepasse => Lang.T("délai dépassé. Son installateur tourne peut-être encore : vérifier avant de relancer", "timed out. Its installer may still be running: check before trying again"),
+            IssueMiseAJour.DelaiDepasse => Lang.T("trop long, abandonné. Son installateur attend peut-être encore : redémarre le poste avant de relancer", "took too long, given up. Its installer may still be waiting: restart the machine before trying again"),
             IssueMiseAJour.Annulee => Lang.T("arrêté à ta demande", "stopped at your request"),
             IssueMiseAJour.NonLancee => Lang.T("pas lancé, la liste s'est arrêtée avant", "not started, the list stopped before it"),
             _ => Lang.T("échec, ", "failed, ") + Raison(r),

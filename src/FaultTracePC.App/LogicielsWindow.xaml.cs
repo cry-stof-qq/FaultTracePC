@@ -32,6 +32,9 @@ public partial class LogicielsWindow : Window
     /// <summary>Ce que le poste distant a dit à la dernière recherche ; null ou vide pour ce poste-ci.</summary>
     private ChoixLogiciels? _choixDuPoste;
     private bool? _sessionOuverte;
+
+    /// <summary>Ce qui a bloqué ou échoué sur le poste, tenu à jour ici après chaque passage.</summary>
+    private IReadOnlyList<EchecRetenu> _echecs = Array.Empty<EchecRetenu>();
     private List<Ligne> _lignes = new();
     private IReadOnlyList<LogicielWinget> _vus = Array.Empty<LogicielWinget>();
 
@@ -132,6 +135,7 @@ public partial class LogicielsWindow : Window
             : _resultat is { } r ? PlanMisesAJour.PhraseSansNom(r)
             : _logiciel.ExcluParLePoste ? Lang.T("laissé de côté, marqué « Ne jamais mettre à jour » sur le poste lui-même", "left out, marked “Never update” on the machine itself")
             : _logiciel.Motif is { } m ? PlanMisesAJour.Phrase(m)
+            : _logiciel.Echec is { } echec ? EchecsMisesAJour.Phrase(echec)
             : string.IsNullOrWhiteSpace(_logiciel.Choix?.Parametres) ? ""
             : Lang.T("paramètres particuliers", "custom arguments"));
 
@@ -165,13 +169,14 @@ public partial class LogicielsWindow : Window
             var releve = await Task.Run(_cible.Lister);
             _choixDuPoste = releve.DuPoste;
             _sessionOuverte = releve.SessionOuverte;
+            _echecs = releve.Echecs ?? Array.Empty<EchecRetenu>();
             if (releve.Vus is not { } vus)
             {
                 Afficher(new(), Array.Empty<LogicielWinget>(), Array.Empty<string>());
                 TxtStatut.Text = releve.Erreur;
                 return;
             }
-            Afficher(LigneLogiciel.Construire(vus, choix, releve.Epingles ?? Array.Empty<string>(), _choixDuPoste).Select(l => new Ligne(l)).ToList(),
+            Afficher(LigneLogiciel.Construire(vus, choix, releve.Epingles ?? Array.Empty<string>(), _choixDuPoste, _echecs).Select(l => new Ligne(l)).ToList(),
                      vus, releve.Epingles);
             // La raison avec l'avertissement : sans elle, un bouton grisé ne s'explique pas (essai 2-b).
             if (releve.Epingles is null)
@@ -233,7 +238,8 @@ public partial class LogicielsWindow : Window
 
     private void Cocher(bool coche)
     {
-        foreach (var l in _lignes) l.Coche = coche && l.Cochable;
+        // Ce qui a déjà bloqué ou échoué se coche à la main, pas d'office. Déjà coché à la main : gardé.
+        foreach (var l in _lignes) l.Coche = coche && l.Cochable && (l.Logiciel.Echec is null || l.Coche);
     }
 
     private void ChkTous_Changed(object sender, RoutedEventArgs e) => Filtrer();
@@ -271,7 +277,7 @@ public partial class LogicielsWindow : Window
     /// <summary>Remet les lignes d'accord avec les choix et les versions, sans perdre cases ni résultats.</summary>
     private void Reconstruire(ChoixLogiciels choix)
     {
-        var parId = LigneLogiciel.Construire(_vus, choix, _epingles ?? Array.Empty<string>(), _choixDuPoste)
+        var parId = LigneLogiciel.Construire(_vus, choix, _epingles ?? Array.Empty<string>(), _choixDuPoste, _echecs)
             .ToDictionary(l => l.Identifiant, StringComparer.OrdinalIgnoreCase);
         foreach (var l in _lignes)
             if (parId.TryGetValue(l.Logiciel.Identifiant, out var nouveau)) l.Logiciel = nouveau;
@@ -343,10 +349,14 @@ public partial class LogicielsWindow : Window
             foreach (var r in bilan.Resultats)
             {
                 _vus = LigneLogiciel.ApresMiseAJour(_vus, r);
+                _echecs = EchecsMisesAJour.Apres(_echecs, r, DateTime.Now);
                 if (!lignes.TryGetValue(r.Demande.Identifiant, out var ligne)) continue;
                 ligne.Resultat = r;
-                // Ce qui a échoué ou n'a pas été lancé reste coché, pour pouvoir recommencer.
-                if (r.Issue is IssueMiseAJour.Reussie or IssueMiseAJour.DejaAJour or IssueMiseAJour.SansEffet) ligne.Coche = false;
+                // Reste coché ce qui peut mieux se passer tout de suite : pas lancé, réseau coupé, logiciel
+                // ouvert. Un échec retenu se décoche, sinon il bloquerait encore la liste suivante.
+                if (r.Issue is IssueMiseAJour.Reussie or IssueMiseAJour.DejaAJour or IssueMiseAJour.SansEffet
+                    || EchecsMisesAJour.Pour(_echecs, PlanMisesAJour.Choisir(_vus, r.Demande.Identifiant)!) is not null)
+                    ligne.Coche = false;
             }
             foreach (var l in lignes.Values) l.Etape = null; // réponse coupée : plus rien n'est « en cours » ici
             Reconstruire(choix);
@@ -387,6 +397,7 @@ public partial class LogicielsWindow : Window
                 return false;
             }
             (_vus, _choixDuPoste, _sessionOuverte) = (vus, releve.DuPoste, releve.SessionOuverte);
+            _echecs = releve.Echecs ?? Array.Empty<EchecRetenu>();
             return true;
         }
         catch (Exception ex)

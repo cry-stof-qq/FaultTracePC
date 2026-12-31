@@ -72,6 +72,7 @@ internal static class CommandeDistante
                 Logiciels = vus.Logiciels.Where(l => l.Catalogue is not null).ToList(),
                 Choix = duPoste,
                 SessionOuverte = SessionOuverte(),
+                Echecs = EchecsMisesAJour.Lire(),
             });
             return 0;
         }
@@ -101,6 +102,7 @@ internal static class CommandeDistante
             r =>
             {
                 JournalMisesAJour.Ecrire(PlanMisesAJour.Phrase(r) + Lang.T(" (demandé par la console de parc)", " (requested by the fleet console)"));
+                EchecsMisesAJour.Noter(r);
                 // Les paramètres ne refont pas le voyage : la console les connaît.
                 dire(new(TypeDeMessage.Resultat) { Resultat = r with { Demande = r.Demande with { Parametres = null } } });
             },

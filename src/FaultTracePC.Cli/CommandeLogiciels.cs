@@ -76,7 +76,7 @@ internal static class CommandeLogiciels
             Console.WriteLine(Lang.T("Attention : ", "Warning: ") + phrase);
         }
 
-        var plan = PlanMisesAJour.Preparer(vus.Logiciels, demande.Identifiants, choix, epingles ?? Array.Empty<string>());
+        var plan = PlanMisesAJour.Preparer(vus.Logiciels, demande.Identifiants, choix, epingles ?? Array.Empty<string>(), EchecsMisesAJour.Lire());
 
         if (demande.Liste)
         {
@@ -106,7 +106,7 @@ internal static class CommandeLogiciels
         var resultats = plan.Executer(
             d => MetteurAJourWinget.MettreAJour(d, journaux, null, arret.Token),
             d => Console.WriteLine(Lang.T($"{d.Nom} : mise à jour en cours…", $"{d.Nom}: updating…")),
-            r => Dire(PlanMisesAJour.Phrase(r)),
+            r => { Dire(PlanMisesAJour.Phrase(r)); EchecsMisesAJour.Noter(r); },
             arret.Token);
 
         Dire(Lang.T($"Terminé : {resultats.Count(r => r.Issue == IssueMiseAJour.Reussie)} mis à jour sur {plan.AFaire.Count}.",
