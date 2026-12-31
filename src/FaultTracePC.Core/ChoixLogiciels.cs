@@ -74,6 +74,31 @@ public sealed class ChoixLogiciels
         if (!choix.Vide) Logiciels.Add(choix);
     }
 
+    /// <summary>
+    /// POINT 15, ÉTAPE 2-c — les choix de la console et ceux du poste, ensemble (validé par l'auteur le
+    /// 31/12/2026) : « Ne jamais mettre à jour » d'un côté ou de l'autre suffit ; pour les paramètres,
+    /// ceux de la console l'emportent quand elle en a. Fonction pure.
+    /// </summary>
+    public static ChoixLogiciels Reunir(ChoixLogiciels console, ChoixLogiciels poste)
+    {
+        var r = new ChoixLogiciels { Format = FormatActuel };
+        foreach (var id in console.Logiciels.Concat(poste.Logiciels).Select(l => l.Identifiant).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var c = console.Pour(id);
+            var p = poste.Pour(id);
+            var parametres = string.IsNullOrWhiteSpace(c?.Parametres) ? p : c;
+            r.Definir(new ChoixLogiciel
+            {
+                Identifiant = id,
+                Nom = c?.Nom ?? p?.Nom ?? "",
+                JamaisMettreAJour = c?.JamaisMettreAJour == true || p?.JamaisMettreAJour == true,
+                Parametres = parametres?.Parametres ?? "",
+                RemplacerParametres = parametres?.RemplacerParametres ?? false,
+            });
+        }
+        return r;
+    }
+
     /// <summary>Fichier absent : aucun choix, ce n'est pas une erreur.</summary>
     public static LectureChoix Lire(string? chemin = null)
     {

@@ -34,12 +34,15 @@ public static class ScriptDeDeploiement
     /// accents du script en ressortent abîmés. Relire en texte puis réécrire ferait
     /// courir le risque de la perdre ; copier les octets ne le fait pas courir.
     /// </summary>
-    public static byte[] Octets()
+    public static byte[] Octets() => OctetsDe(NomRessource);
+
+    /// <summary>La même lecture, pour tout script embarqué.</summary>
+    internal static byte[] OctetsDe(string ressource)
     {
-        using var flux = typeof(ScriptDeDeploiement).Assembly.GetManifestResourceStream(NomRessource)
+        using var flux = typeof(ScriptDeDeploiement).Assembly.GetManifestResourceStream(ressource)
             ?? throw new InvalidOperationException(Lang.T(
-                $"Ressource introuvable : {NomRessource}. Le projet du noyau ne l'a pas compilée.",
-                $"Resource not found: {NomRessource}. The core project did not compile it."));
+                $"Ressource introuvable : {ressource}. Le projet du noyau ne l'a pas compilée.",
+                $"Resource not found: {ressource}. The core project did not compile it."));
 
         using var memoire = new MemoryStream();
         flux.CopyTo(memoire);

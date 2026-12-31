@@ -268,6 +268,13 @@ public partial class LogicielsWindow : Window
         var plan = PlanMisesAJour.Preparer(_vus, coches, choix, _epingles ?? Array.Empty<string>());
         if (plan.AFaire.Count == 0 || !Confirmer(plan)) return;
 
+        using var verrou = VerrouMisesAJour.Prendre();
+        if (verrou is null)
+        {
+            MessageBox.Show(this, VerrouMisesAJour.Occupe, "FaultTracePC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         var lignes = _lignes.ToDictionary(l => l.Logiciel.Identifiant, StringComparer.OrdinalIgnoreCase);
         // « Invoke », qui attend, et non « BeginInvoke » : après un clic, la suite d'un « await » passe
         // DEVANT les actions mises en file. Le dernier résultat s'affichait donc après le bilan et

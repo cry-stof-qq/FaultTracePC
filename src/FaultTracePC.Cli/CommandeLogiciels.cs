@@ -91,6 +91,9 @@ internal static class CommandeLogiciels
             return 0;
         }
 
+        using var verrou = VerrouMisesAJour.Prendre();
+        if (verrou is null) return Erreur(VerrouMisesAJour.Occupe);
+
         foreach (var e in plan.Ecartes) Dire(PlanMisesAJour.Phrase(e));
 
         using var arret = new CancellationTokenSource();

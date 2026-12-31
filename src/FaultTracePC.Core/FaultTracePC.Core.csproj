@@ -27,6 +27,9 @@
          lecture en silence. ScriptEmbarqueTests le vérifie à chaque compilation. -->
     <EmbeddedResource Include="..\..\scripts\Deployer-FaultTracePC.ps1"
                       LogicalName="FaultTracePC.Deployer-FaultTracePC.ps1" />
+    <!-- Point 15, étape 2-c : mises à jour de logiciels sur un poste distant. -->
+    <EmbeddedResource Include="..\..\scripts\Logiciels-A-Distance.ps1"
+                      LogicalName="FaultTracePC.Logiciels-A-Distance.ps1" />
   </ItemGroup>
 
   <ItemGroup>

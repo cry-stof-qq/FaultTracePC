@@ -64,6 +64,7 @@ internal static class Program
 
         // Mises à jour des logiciels (point 15, étape 2-a) : n'analyse rien non plus.
         if (CommandeLogiciels.Executer(args) is { } codeLogiciels) return codeLogiciels;
+        if (CommandeDistante.Executer(args) is { } codeDistant) return codeDistant;
 
         var options = CliOptions.Parse(args);
         if (options.ShowHelp)
