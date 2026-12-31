@@ -137,8 +137,10 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
     private static string Raison(ResultatMiseAJour r)
     {
         // Le mot de winget est expliqué quand il est connu ; sinon il est donné tel quel, sans l'interpréter.
-        var raison = r.Statut switch
+        // Le code d'abord : « InstallError » couvre aussi des cas où l'installateur n'a jamais démarré.
+        var raison = SelonLeCode(r.CodeErreur) ?? r.Statut switch
         {
+            "InvalidOptions" => Lang.T("winget refuse cette mise à jour", "winget refuses this update"),
             "BlockedByPolicy" => Lang.T("une stratégie du poste l'interdit", "a policy on this computer forbids it"),
             "DownloadError" => Lang.T("le téléchargement n'a pas abouti", "the download did not complete"),
             "InstallError" => Lang.T("l'installateur du logiciel a échoué", "the program's installer failed"),
@@ -147,8 +149,33 @@ public sealed record PlanMisesAJour(IReadOnlyList<DemandeMiseAJour> AFaire, IRea
             { } autre => autre,
             null => Lang.T("winget n'a pas pu la lancer", "winget could not start it"),
         };
-        if (r.CodeInstallateur is { } code && code != 0) raison += Lang.T($", code {code}", $", code {code}");
-        if (r.CodeErreur is { } hr && hr != 0) raison += $" (0x{hr:X8})";
-        return string.IsNullOrWhiteSpace(r.Detail) ? raison : raison + Lang.T(" : ", ": ") + r.Detail.Trim();
+        var hr = r.CodeErreur is { } c && c != 0 ? $"0x{c:X8}" : null;
+        // Winget répète parfois le même code à trois endroits : comme code d'installateur, comme
+        // erreur, et comme message. Une fois suffit.
+        if (r.CodeInstallateur is { } code && code != 0 && $"0x{code:X8}" != hr)
+            raison += Lang.T(", code ", ", code ") + (code > int.MaxValue ? $"0x{code:X8}" : code.ToString());
+        if (hr is not null) raison += $" ({hr})";
+        var detail = r.Detail?.Trim();
+        return string.IsNullOrEmpty(detail) || detail.Equals(hr, StringComparison.OrdinalIgnoreCase)
+            ? raison : raison + Lang.T(" : ", ": ") + detail;
     }
+
+    /// <summary>
+    /// Les codes que winget documente, quand ils disent mieux que son statut ce qui s'est passé
+    /// (« returnCodes.md », dépôt de winget). Premier vrai poste, 31/12/2026 : 0x8A15005C s'affichait
+    /// « l'installateur du logiciel a échoué », alors que winget n'avait pas pu ouvrir l'archive.
+    /// Null : code inconnu, on garde le statut.
+    /// </summary>
+    private static string? SelonLeCode(int? code) => code is null ? null : unchecked((uint)code.Value) switch
+    {
+        0x8A15005C => Lang.T("winget n'a pas pu ouvrir l'archive téléchargée", "winget could not extract the downloaded archive"),
+        0x8A15005B or 0x8A15005D => Lang.T("winget n'a pas trouvé l'installateur dans l'archive téléchargée", "winget did not find the installer in the downloaded archive"),
+        0x8A150011 => Lang.T("le fichier téléchargé n'est pas celui que winget attendait", "the downloaded file is not the one winget expected"),
+        0x8A15002D => Lang.T("le fichier téléchargé a été refusé par un contrôle de sécurité", "the downloaded file was refused by a security check"),
+        0x8A150056 => Lang.T("son installateur refuse d'être lancé par un administrateur", "its installer refuses to be run by an administrator"),
+        0x8A15007D => Lang.T("installé pour un seul utilisateur, il ne peut pas être mis à jour par un administrateur", "installed for a single user, it cannot be updated by an administrator"),
+        0x8A150101 or 0x8A150103 or 0x8A150111 => Lang.T("le logiciel est en cours d'utilisation, ferme-le puis recommence", "the program is in use, close it then try again"),
+        0x8A15010A => Lang.T("il faut redémarrer le poste, puis recommencer", "the machine must be restarted, then try again"),
+        _ => null,
+    };
 }

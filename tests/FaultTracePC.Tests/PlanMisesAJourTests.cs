@@ -154,6 +154,22 @@ public class PlanMisesAJourTests
     }
 
     [Fact]
+    public void Un_code_de_winget_est_explique_et_ecrit_une_seule_fois()
+    {
+        // Relevés du premier vrai poste, 31/12/2026.
+        var d = new DemandeMiseAJour("A.A", "Logiciel");
+        string P(ResultatMiseAJour r) => EnFrancais(() => PlanMisesAJour.PhraseSansNom(r));
+
+        Assert.Equal("échec, winget n'a pas pu ouvrir l'archive téléchargée (0x8A15005C)",
+            P(new(d, IssueMiseAJour.Echec, "1.0", Statut: "InstallError", Detail: "0x8A15005C", CodeErreur: unchecked((int)0x8A15005C))));
+        Assert.Equal("échec, winget refuse cette mise à jour (0x80070057) : Paramètre incorrect.",
+            P(new(d, IssueMiseAJour.Echec, "1.0", Statut: "InvalidOptions", CodeInstallateur: 0x80070057, Detail: "Paramètre incorrect.", CodeErreur: unchecked((int)0x80070057))));
+        // Un code qu'on ne connaît pas garde le statut, et un code d'installateur différent reste visible.
+        Assert.Equal("échec, l'installateur du logiciel a échoué, code 1603 (0x8A150FFF)",
+            P(new(d, IssueMiseAJour.Echec, "1.0", Statut: "InstallError", CodeInstallateur: 1603, CodeErreur: unchecked((int)0x8A150FFF))));
+    }
+
+    [Fact]
     public void Une_epingle_illisible_n_est_pas_une_absence_d_epingle()
     {
         InterrogationEpingles R(EtatWinget e, LectureEpinglesWinget? l = null) => new(e, null, null, l);
