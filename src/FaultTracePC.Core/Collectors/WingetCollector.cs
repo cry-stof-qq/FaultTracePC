@@ -209,11 +209,15 @@ public static class WingetCollector
     /// <summary>
     /// POINT 137 — arguments de « winget pin list ». Lecture seule : « pin list » ne fait
     /// que lister ; « pin add » et « pin remove » ne sont jamais passés. Fonction pure : testée.
+    /// « --accept-source-agreements » (31/12/2026) : « pin list » ouvre aussi les sources. Sur un
+    /// poste où personne n'a encore utilisé winget, il échouait donc, faute de réponse à la
+    /// question d'acceptation (code source de winget, PinCommand.cpp et PromptFlow.cpp).
     /// </summary>
     public static List<string> ArgumentsEpingles() => new()
     {
         "pin", "list",
         "--disable-interactivity",
+        "--accept-source-agreements",
     };
 
     /// <summary>
@@ -460,14 +464,18 @@ public static class WingetCollector
 
     /// <summary>
     /// POINT 15, ÉTAPE 2-a — identifiants épinglés dans winget par ce compte, à ne pas mettre à jour.
-    /// Null si winget n'a pas pu répondre : on ne sait pas, ce n'est pas « aucune ». Vide sous le
+    /// Null, avec la raison, si winget n'a pas pu répondre : ce n'est pas « aucune ». Vide sous le
     /// compte système, qui n'a pas d'épingles à lui (les épingles sont propres à chaque compte :
     /// constaté le 26/12/2026), et sans winget, où personne n'a pu en poser.
     /// </summary>
-    public static IReadOnlyCollection<string>? IdentifiantsEpingles()
+    public static (IReadOnlyCollection<string>? Identifiants, string? Raison) LireEpingles()
     {
-        if (EstLeCompteSysteme()) return Array.Empty<string>();
-        return Identifiants(InterrogerEpingles(DelaiEpingles));
+        if (EstLeCompteSysteme()) return (Array.Empty<string>(), null);
+        var r = InterrogerEpingles(DelaiEpingles);
+        return Identifiants(r) is { } ids
+            ? (ids, null)
+            : (null, Analysis.MisesAJourLogiciels.RaisonEpingles(r)
+                     ?? Lang.T("une ligne de sa réponse est illisible", "one line of its answer cannot be read"));
     }
 
     /// <summary>

@@ -66,7 +66,7 @@ public class WingetEpinglesTests
     {
         var a = WingetCollector.ArgumentsEpingles();
 
-        Assert.Equal(new List<string> { "pin", "list", "--disable-interactivity" }, a);
+        Assert.Equal(new List<string> { "pin", "list", "--disable-interactivity", "--accept-source-agreements" }, a);
         foreach (var interdit in new[] { "add", "remove", "reset", "--force", "--blocking" })
             Assert.DoesNotContain(a, x => x == interdit);
     }

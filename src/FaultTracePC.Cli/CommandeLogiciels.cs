@@ -66,10 +66,10 @@ internal static class CommandeLogiciels
         var vus = ListeurWinget.Lister();
         if (!vus.Reussie) return Erreur(Lang.T($"winget n'a pas répondu : {vus.Detail}", $"winget did not answer: {vus.Detail}"));
 
-        var epingles = WingetCollector.IdentifiantsEpingles();
+        var (epingles, raison) = WingetCollector.LireEpingles();
         if (epingles is null)
         {
-            var phrase = Lang.T("les logiciels épinglés dans winget n'ont pas pu être lus", "the programs pinned in winget could not be read");
+            var phrase = Lang.T($"les logiciels épinglés dans winget n'ont pas pu être lus : {raison}", $"the programs pinned in winget could not be read: {raison}");
             // « Tout » sans connaître les épingles pourrait en mettre une à jour. Un logiciel nommé
             // est un choix explicite : on prévient seulement.
             if (!demande.Liste && demande.Identifiants is null) return Erreur(phrase);

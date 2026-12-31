@@ -138,7 +138,7 @@ public partial class LogicielsWindow : Window
         Occuper(true, Lang.T("Recherche en cours auprès de winget…", "Asking winget…"));
         try
         {
-            var (vus, epingles) = await Task.Run(() => (ListeurWinget.Lister(), WingetCollector.IdentifiantsEpingles()));
+            var (vus, (epingles, raison)) = await Task.Run(() => (ListeurWinget.Lister(), WingetCollector.LireEpingles()));
             if (!vus.Reussie)
             {
                 Afficher(new(), Array.Empty<LogicielWinget>(), Array.Empty<string>());
@@ -147,6 +147,8 @@ public partial class LogicielsWindow : Window
             }
             Afficher(LigneLogiciel.Construire(vus.Logiciels, choix, epingles ?? Array.Empty<string>()).Select(l => new Ligne(l)).ToList(),
                      vus.Logiciels, epingles);
+            // La raison avec l'avertissement : sans elle, un bouton grisé ne s'explique pas (essai 2-b).
+            if (epingles is null) TxtEpingles.Text = L.SoftPinsUnknown + Lang.T($" Raison : {raison}.", $" Reason: {raison}.");
             DireOuOnEnEst();
         }
         catch (Exception ex)
