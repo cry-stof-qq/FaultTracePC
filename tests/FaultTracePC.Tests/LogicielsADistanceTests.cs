@@ -126,14 +126,14 @@ public class LogicielsADistanceTests
     {
         var cible = new LogicielsDUnPosteDistant("PC", (d, _, recu) =>
             recu(new(TypeDeMessage.Resultat) { Resultat = new(new(d.Identifiants![0], "A"), IssueMiseAJour.Reussie, "1.0", "2.0") }));
-        var b = cible.Executer(Plan(), Choix(), Muet, default);
+        var b = cible.Executer(Plan(), Choix(), Muet, TestContext.Current.CancellationToken);
         Assert.Single(b.Resultats);
         Assert.NotNull(b.Erreur);
 
         var muette = new LogicielsDUnPosteDistant("PC", (_, _, _) => { });
         Assert.NotNull(muette.Lister().Erreur);
         Assert.Null(muette.Lister().Vus);
-        Assert.NotNull(muette.Executer(Plan(), Choix(), Muet, default).Erreur);
+        Assert.NotNull(muette.Executer(Plan(), Choix(), Muet, TestContext.Current.CancellationToken).Erreur);
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public class LogicielsADistanceTests
             recu(new(TypeDeMessage.Ecarte) { Ecarte = new("A.A", "A", MotifEcarte.ExcluParChoix) });
             recu(new(TypeDeMessage.Resultat) { Resultat = new(new("B.B", "B"), IssueMiseAJour.Reussie, "1.0", "2.0") });
         });
-        var b = cible.Executer(Plan(), Choix(), Muet, default);
+        var b = cible.Executer(Plan(), Choix(), Muet, TestContext.Current.CancellationToken);
         Assert.Null(b.Erreur);
         Assert.Equal("A.A", b.Ecartes.Single().Identifiant);
     }

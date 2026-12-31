@@ -319,10 +319,53 @@ suffit.
   plutôt qu'un verdict bâti sur un échantillon ;
 - **Diagnostic à distance** : lance une analyse complète sur un poste et rapatrie
   son rapport. Une seule analyse à la fois par poste ;
-- **Ouvrir le dernier rapport** d'un poste.
+- **Ouvrir le dernier rapport** d'un poste ;
+- **Logiciels du poste** (à partir de la 1.15.0) : lister et mettre à jour les
+  logiciels d'un poste. Voir ci-dessous.
 
 L'API exposée est en **lecture seule**, sauf `/api/scan` qui déclenche une
 analyse — une action prédéfinie, sans effet sur le système.
+
+### Mettre à jour les logiciels d'un poste
+
+**Ce chemin n'est pas celui de l'API.** Il passe par la gestion à distance de
+Windows (WinRM, port 5985), avec le compte administrateur qui a lancé la console,
+exactement comme le déploiement. Le secret maître n'y sert pas, et le service du
+poste n'intervient pas.
+
+Conditions : le poste est allumé, WinRM y répond, et FaultTracePC **1.15.0 ou
+plus récent** y est installé. Le poste est joint par son **nom Windows**.
+
+1. Onglet *Supervision*, sélectionner **un** poste, bouton *📦 Logiciels du
+   poste…*, puis *Rechercher*.
+2. Cocher les logiciels voulus, ou *Tout cocher*. Rien n'est coché d'avance.
+3. *Mettre à jour la sélection…* : la confirmation nomme les logiciels et dit si
+   quelqu'un a une session ouverte sur le poste. **Cette personne ne verra aucun
+   message**, et un logiciel peut se fermer pendant sa mise à jour : la prévenir.
+
+*⚙ Réglages du logiciel…* permet de marquer un logiciel « Ne jamais mettre à
+jour », ou de donner des paramètres à son installateur, pour garder l'adresse d'un
+serveur par exemple. À savoir :
+
+- ces réglages valent pour **tous** les postes mis à jour depuis cette console, et
+  pour le PC de la console. Ils sont dans
+  `C:\ProgramData\FaultTracePC\logiciels.json` ;
+- ceux posés sur un poste lui-même s'y ajoutent : « Ne jamais mettre à jour » d'un
+  côté **ou** de l'autre suffit. Pour les paramètres, ceux de la console
+  l'emportent ;
+- **pas de mot de passe** dans les paramètres : ils sont gardés en clair, dans ce
+  fichier et dans le journal de l'installateur ;
+- essayer les paramètres sur un seul poste d'abord : c'est l'installateur du
+  logiciel qui décide s'il garde la configuration.
+
+Sur le poste, une tâche planifiée temporaire fait le travail sous le compte
+système, puis disparaît. Si la liaison tombe, la mise à jour en cours continue.
+Chaque mise à jour est notée dans `C:\ProgramData\FaultTracePC\MisesAJour`, sur
+le poste et sur la console.
+
+Limite : sous le compte système, winget ne voit que les logiciels installés pour
+tout le poste, et pas tous. Les épingles de winget, propres à chaque utilisateur,
+n'y sont pas visibles non plus : utiliser « Ne jamais mettre à jour ».
 
 ---
 

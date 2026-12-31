@@ -89,6 +89,15 @@ Microsoft Defender, réinitialisation réseau. Une fenêtre dédiée pilote
 **optionnelles** et **pilotes** — avec sélection ligne par ligne et **jamais de
 redémarrage automatique**.
 
+**Mettre à jour les logiciels.** Un logiciel jamais mis à jour finit par planter,
+ou par garder des failles déjà corrigées. Depuis la boîte à outils, une fenêtre
+liste ceux qui ont une version plus récente d'après winget, l'outil de Microsoft,
+et met à jour ceux que vous cochez, l'un après l'autre. **Rien n'est coché
+d'avance.** Un logiciel peut être marqué « Ne jamais mettre à jour », ou recevoir
+des paramètres d'installation précis. Depuis la console de parc, la même fenêtre
+sert pour un poste distant, et dit avant de lancer si quelqu'un y a une session
+ouverte.
+
 **Le problème est-il encore là ?** Quand un logiciel est mis en cause, le
 rapport vérifie s'il est toujours installé, s'il a été désinstallé, ou s'il a
 été **réinstallé ou mis à jour après le dernier crash** — et le dit, au lieu
@@ -143,14 +152,15 @@ est un risque, pas un service. La vérification au démarrage est **désactivée
 défaut**. Deux actions contactent Internet sans case dédiée : l'analyse d'un
 écran bleu, si WinDbg est installé (elle télécharge des fichiers de Microsoft
 pour nommer le pilote fautif), et l'assistant « Je ne sais pas ce que j'ai », si
-l'image de Windows est abîmée (Windows télécharge les fichiers sains). Sur un poste sans accès Internet, l'échec est annoncé
-clairement et ne bloque rien.
+l'image de Windows est abîmée (Windows télécharge les fichiers sains). Les
+boutons qui contactent Internet le disent, à côté ou dans leur bulle d'aide. Sur
+un poste sans accès Internet, l'échec est annoncé clairement et ne bloque rien.
 
 ## Installation
 
 | Format | Pour qui | Comment |
 |---|---|---|
-| **MSI** | Installation durable, déploiement par GPO | `msiexec /i FaultTracePC-1.14.2.msi` (ou double-clic) |
+| **MSI** | Installation durable, déploiement par GPO | `msiexec /i FaultTracePC-1.15.0.msi` (ou double-clic) |
 | **Portable (.zip)** | Dépannage sur clé USB, rien à installer | Décompresser, lancer `FaultTracePC.exe` |
 
 Les deux sont disponibles dans les [Releases](../../releases). Aucun prérequis :
@@ -158,7 +168,7 @@ le runtime .NET est inclus. **Windows 10 ou 11, 64 bits, droits administrateur**
 (nécessaires pour lire les dumps et les journaux système).
 
 Pour imposer la langue à tout un poste au déploiement :
-`msiexec /i FaultTracePC-1.14.2.msi FTPCLANG=en /qn`. C'est un défaut — le choix
+`msiexec /i FaultTracePC-1.15.0.msi FTPCLANG=en /qn`. C'est un défaut — le choix
 qu'un utilisateur fait dans l'application reste prioritaire.
 
 **Déploiement sur plusieurs postes :** la procédure complète — secret maître,
@@ -189,6 +199,18 @@ FaultTracePC.Cli.exe --quiet --json --days 90 --output \\serveur\Diagnostics$
 # codes de sortie : 0 sain · 1 avertissements · 2 critique · 3 erreur
 ```
 
+Pour les mises à jour de logiciels :
+
+```powershell
+FaultTracePC.Cli.exe --list-software-updates
+FaultTracePC.Cli.exe --update-software all --accept-package-agreements
+# codes de sortie : 0 tout est fait · 1 au moins un logiciel demandé n'a pas été mis à jour · 3 erreur
+```
+
+« all » laisse de côté les logiciels marqués « Ne jamais mettre à jour » et ceux
+épinglés dans winget. À sa place, on peut donner des identifiants winget séparés
+par des virgules.
+
 ## Langue
 
 Depuis la 1.3.0, l'interface, le rapport, la ligne de commande et le script de
@@ -216,6 +238,10 @@ traduite.
   GPU fonctionnent sans lui.
 - **Un diagnostic n'est pas une certitude.** Chaque conclusion affiche son
   niveau de confiance — « faible » signale une piste à vérifier, pas une preuve.
+- **Les mises à jour de logiciels dépendent de winget.** Il ne connaît pas tous
+  les logiciels, et ne voit à distance que ceux installés pour tout le poste, pas
+  tous. Il arrive qu'il annonce une réussite sans que la version change :
+  FaultTracePC relit la version et le dit.
 - **Aucun rapport n'est envoyé sur Internet.** Aucune télémétrie, aucun compte.
   Les rapports sont écrits dans `Documents\FaultTracePC`, avec une copie dans
   `C:\ProgramData\FaultTracePC\Reports`. Si vous activez le mode Client, la
@@ -232,6 +258,10 @@ secret ne circule jamais sur le réseau, et le rejeu d'une requête capturée es
 refusé. Une règle de pare-feu restreinte aux mêmes plages est posée en plus.
 Rien n'est accessible depuis Internet.
 
+Déployer FaultTracePC et mettre à jour les logiciels d'un poste passent par un
+autre chemin : la gestion à distance de Windows (WinRM), avec votre compte
+administrateur. Sans ce compte, le secret du parc ne permet pas de le faire.
+
 ## Compiler depuis les sources
 
 Prérequis : [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
@@ -240,7 +270,7 @@ Prérequis : [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
 git clone https://github.com/cry-stof-qq/FaultTracePC.git
 cd FaultTracePC
 dotnet build
-dotnet test                                    # 250 tests
+dotnet test                                    # plus de 1 200 tests
 dotnet run --project src\FaultTracePC.App
 ```
 
@@ -248,7 +278,7 @@ Produire les distribuables :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Zip
-powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.5.1
+powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.15.0
 ```
 
 ## Architecture

@@ -238,6 +238,15 @@ public partial class LogicielsWindow : Window
 
     private void ChkTous_Changed(object sender, RoutedEventArgs e) => Filtrer();
 
+    /// <summary>
+    /// Cocher une case sélectionne aussi sa ligne. Sans cela, « Réglages du logiciel… » restait grisé
+    /// alors qu'on venait de cliquer sur le logiciel (constaté à l'essai du 31/12/2026).
+    /// </summary>
+    private void LvLogiciels_Click(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is CheckBox { DataContext: Ligne ligne }) LvLogiciels.SelectedItem = ligne;
+    }
+
     private void LvLogiciels_SelectionChanged(object sender, SelectionChangedEventArgs e) => ActualiserBoutons();
 
     private void BtnReglages_Click(object sender, RoutedEventArgs e)

@@ -124,6 +124,14 @@ with per-row selection and **never an automatic reboot**. Repairs that modify
 the system can no longer run concurrently: `sfc` and `DISM` contend for the
 component store, so one modifying action runs at a time.
 
+**Updating programs.** A program that is never updated ends up crashing, or
+keeping flaws fixed long ago. From the toolbox, a window lists those with a newer
+version according to winget, Microsoft's tool, and updates the ones you tick, one
+after the other. **Nothing is ticked beforehand.** A program can be marked "Never
+update", or be given specific installer arguments. From the fleet console, the
+same window works on a remote machine, and says before starting whether someone
+has an open session there.
+
 **Is the problem still there?** When software is implicated, the report checks
 whether it is still installed, has been removed, or has been **reinstalled or
 updated since the last crash** — instead of displaying a solved problem forever.
@@ -160,13 +168,14 @@ service. The startup check is **off by default**. Two actions contact the
 Internet without a dedicated box: the analysis of a blue screen, if WinDbg is
 installed (it downloads files from Microsoft to name the faulting driver), and
 the "I don't know what's wrong with it" assistant, if the Windows image is
-damaged (Windows downloads the healthy files).
+damaged (Windows downloads the healthy files). The buttons that contact the
+Internet say so, next to them or in their tooltip.
 
 ## Install
 
 | Format | For whom | How |
 |---|---|---|
-| **MSI** | Permanent install, GPO deployment | `msiexec /i FaultTracePC-1.14.2.msi` (or double-click) |
+| **MSI** | Permanent install, GPO deployment | `msiexec /i FaultTracePC-1.15.0.msi` (or double-click) |
 | **Portable (.zip)** | USB-stick troubleshooting, nothing to install | Unzip, run `FaultTracePC.exe` |
 
 Both are on the [Releases page](../../releases). No prerequisites: the .NET
@@ -174,7 +183,7 @@ runtime is bundled. **Windows 10 or 11, 64-bit, administrator rights** (required
 to read dumps and full system logs).
 
 To set the language for a whole machine at deployment time:
-`msiexec /i FaultTracePC-1.14.2.msi FTPCLANG=en /qn`. It is a default — a user's
+`msiexec /i FaultTracePC-1.15.0.msi FTPCLANG=en /qn`. It is a default — a user's
 own choice in the application still wins.
 
 **Deploying to several machines:** the full procedure — master secret,
@@ -210,6 +219,17 @@ FaultTracePC.Cli.exe --quiet --json --days 90 --output \\server\Diagnostics$
 # exit codes: 0 healthy · 1 warnings · 2 critical · 3 error
 ```
 
+For software updates:
+
+```powershell
+FaultTracePC.Cli.exe --list-software-updates
+FaultTracePC.Cli.exe --update-software all --accept-package-agreements
+# exit codes: 0 all done · 1 at least one requested program was not updated · 3 error
+```
+
+"all" leaves out the programs marked "Never update" and those pinned in winget.
+winget identifiers separated by commas can be given instead.
+
 ## Limits — stated honestly
 
 - **The installer is French-only.** The application and its reports are not —
@@ -222,6 +242,10 @@ FaultTracePC.Cli.exe --quiet --json --days 90 --output \\server\Diagnostics$
   restores the reading. GPU temperatures work without it.
 - **A diagnosis is not a certainty.** Every conclusion carries a confidence
   level — "low" marks a lead to check, not a proof.
+- **Software updates depend on winget.** It does not know every program, and on a
+  remote machine it only sees those installed for the whole machine, not all of
+  them. It sometimes reports success while the version has not changed:
+  FaultTracePC reads the version again and says so.
 - **No report is sent over the Internet.** No telemetry, no account. Reports are
   written to `Documents\FaultTracePC`, with a copy in
   `C:\ProgramData\FaultTracePC\Reports`. If you turn on Client mode, your fleet
@@ -240,6 +264,10 @@ must carry an HMAC-SHA256 signature — the secret never travels over the networ
 and replaying a captured request is refused. A firewall rule restricted to the
 same ranges is added on top. Nothing is reachable from the Internet.
 
+Deploying FaultTracePC and updating a machine's programs go through another path:
+Windows remote management (WinRM), with your administrator account. Without that
+account, the fleet secret does not allow it.
+
 ## Build from source
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
@@ -248,7 +276,7 @@ Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 git clone https://github.com/cry-stof-qq/FaultTracePC.git
 cd FaultTracePC
 dotnet build
-dotnet test                                    # 250 tests
+dotnet test                                    # more than 1,200 tests
 dotnet run --project src\FaultTracePC.App
 ```
 
@@ -256,7 +284,7 @@ Produce the distributables:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Zip
-powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.5.1
+powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.15.0
 ```
 
 ## Architecture

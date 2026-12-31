@@ -4,7 +4,7 @@
         xmlns:loc="clr-namespace:FaultTracePC.App"
         Title="{x:Static loc:L.SoftTitle}"
         Icon="Assets/FaultTracePC.ico"
-        Width="1000" Height="640" MinWidth="760" MinHeight="480"
+        Width="1160" Height="640" MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterScreen"
         Background="#F4F6F9"
         FontFamily="Segoe UI, Segoe UI Emoji, Segoe UI Symbol"
@@ -55,7 +55,7 @@
 
         <ListView x:Name="LvLogiciels" Grid.Row="2" Margin="10" FontSize="12"
                   BorderBrush="#DBE2EC" BorderThickness="1" SelectionMode="Single"
-                  SelectionChanged="LvLogiciels_SelectionChanged"
+                  SelectionChanged="LvLogiciels_SelectionChanged" ButtonBase.Click="LvLogiciels_Click"
                   ScrollViewer.HorizontalScrollBarVisibility="Auto">
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
@@ -90,7 +90,7 @@
                     <GridViewColumn Header="{x:Static loc:L.SoftColInstalled}" Width="150" DisplayMemberBinding="{Binding Installee}"/>
                     <GridViewColumn Header="{x:Static loc:L.SoftColNew}" Width="150" DisplayMemberBinding="{Binding Nouvelle}"/>
                     <GridViewColumn Header="{x:Static loc:L.SoftColScope}" Width="100" DisplayMemberBinding="{Binding Etendue}"/>
-                    <GridViewColumn Header="{x:Static loc:L.SoftColState}" Width="260" DisplayMemberBinding="{Binding Etat}"/>
+                    <GridViewColumn Header="{x:Static loc:L.SoftColState}" Width="420" DisplayMemberBinding="{Binding Etat}"/>
                 </GridView>
             </ListView.View>
         </ListView>
