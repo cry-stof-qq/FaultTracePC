@@ -375,6 +375,22 @@ Limite : sous le compte système, winget ne voit que les logiciels installés po
 tout le poste, et pas tous. Les épingles de winget, propres à chaque utilisateur,
 n'y sont pas visibles non plus : utiliser « Ne jamais mettre à jour ».
 
+**Les applications du Microsoft Store** (à partir de la 1.15.2, sur la console et sur
+le poste) ont leur propre bouton, *🛍 Applications du Store* : Windows interdit au
+compte système de les mettre à jour avec winget. FaultTracePC demande au Store du
+poste de le faire lui-même, observe pendant 5 minutes, puis dit ce qui a changé. À
+savoir :
+
+- le Store les traite **toutes** : on ne peut pas choisir lesquelles, et « Ne jamais
+  mettre à jour » n'y change rien ;
+- si aucune session n'est ouverte sur le poste, certaines ne seront pas mises à jour ;
+- « Rien n'a changé » veut dire que tout est à jour, ou que le Store n'a pas fini.
+
+**« Ce nom mène à une mauvaise adresse »** : le nom du poste mène aussi à une adresse
+du PC de la console. Cause fréquente : un VPN, ou une carte virtuelle (VirtualBox,
+Hyper-V) qui s'inscrit dans le DNS, souvent avec la même adresse d'un poste à
+l'autre. Sur le même réseau que le poste, couper le VPN et réessayer.
+
 ---
 
 ## 6. Analyse programmée, sans console

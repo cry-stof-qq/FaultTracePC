@@ -175,7 +175,7 @@ Internet say so, next to them or in their tooltip.
 
 | Format | For whom | How |
 |---|---|---|
-| **MSI** | Permanent install, GPO deployment | `msiexec /i FaultTracePC-1.15.1.msi` (or double-click) |
+| **MSI** | Permanent install, GPO deployment | `msiexec /i FaultTracePC-1.15.2.msi` (or double-click) |
 | **Portable (.zip)** | USB-stick troubleshooting, nothing to install | Unzip, run `FaultTracePC.exe` |
 
 Both are on the [Releases page](../../releases). No prerequisites: the .NET
@@ -183,7 +183,7 @@ runtime is bundled. **Windows 10 or 11, 64-bit, administrator rights** (required
 to read dumps and full system logs).
 
 To set the language for a whole machine at deployment time:
-`msiexec /i FaultTracePC-1.15.1.msi FTPCLANG=en /qn`. It is a default — a user's
+`msiexec /i FaultTracePC-1.15.2.msi FTPCLANG=en /qn`. It is a default — a user's
 own choice in the application still wins.
 
 **Deploying to several machines:** the full procedure — master secret,
@@ -285,7 +285,7 @@ Produce the distributables:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Zip
-powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.15.1
+powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 1.15.2
 ```
 
 ## Architecture
