@@ -91,7 +91,7 @@ public class LogicielsADistanceTests
         var octets = ScriptLogicielsADistance.Octets();
         Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, octets.Take(3).ToArray()); // sinon PowerShell 5.1 abîme les accents
         var texte = Encoding.UTF8.GetString(octets);
-        foreach (var code in new[] { "connexion", "absent", "muet", "perdu", "script" }) Assert.Contains($"'{code}'", texte);
+        foreach (var code in new[] { "connexion", "adresse", "absent", "muet", "perdu", "script" }) Assert.Contains($"'{code}'", texte);
         Assert.Contains("--software-request", texte);
     }
 
@@ -152,10 +152,20 @@ public class LogicielsADistanceTests
     [Fact]
     public void Chaque_code_a_sa_phrase_et_nomme_le_poste()
     {
-        var phrases = new[] { "connexion", "absent", "muet", "perdu", "occupe", "choix", "winget", "script" }
+        var phrases = new[] { "connexion", "adresse", "absent", "muet", "perdu", "occupe", "choix", "winget", "script" }
             .Select(c => LogicielsDUnPosteDistant.Phrase(c, "x", "PC-1")).ToList();
         Assert.Equal(phrases.Count, phrases.Distinct().Count());
         Assert.All(phrases, p => Assert.StartsWith("PC-1", p));
+    }
+
+    /// <summary>1.15.2 : la console se répondait à elle-même, et l'information était au bout d'une page de texte.</summary>
+    [Fact]
+    public void Un_nom_qui_mene_a_ce_pc_donne_les_adresses_sans_le_texte_de_windows()
+    {
+        var phrase = LogicielsDUnPosteDistant.Phrase("adresse", "192.0.2.1, 192.168.56.1", "PC-1");
+        Assert.Contains("(192.0.2.1, 192.168.56.1)", phrase);
+        Assert.Contains("VPN", phrase);
+        Assert.DoesNotContain("Message", phrase);
     }
 
     [Fact]

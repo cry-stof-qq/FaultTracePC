@@ -20,6 +20,7 @@
 
     CODES D'ERREUR écrits dans -Sortie (la console en fait des phrases) :
       connexion  la gestion à distance ne répond pas, ou refuse ce compte
+      adresse    la connexion échoue, et le nom du poste mène aussi à CE PC ; Detail : les adresses
       absent     FaultTracePC n'est pas installé sur le poste
       muet       il est installé, mais n'a rien répondu : version trop ancienne, le plus souvent
       perdu      la liaison est tombée ; la mise à jour continue peut-être sur le poste
@@ -153,10 +154,22 @@ try {
     if (-not $session) {
         try { $session = Open-Session }
         catch {
-            # Les adresses avec le message : un nom qui mène aussi à une carte virtuelle (VirtualBox,
-            # Hyper-V) peut envoyer la console vers la mauvaise machine.
-            $message = $_.Exception.Message
-            try { $message += ' [' + (([Net.Dns]::GetHostAddresses($Poste) | ForEach-Object { $_.IPAddressToString }) -join ', ') + ']' } catch { }
+            # La première ligne suffit : Windows y joint une page de conseils généraux.
+            $message = ($_.Exception.Message -split '\r?\n')[0].Trim()
+            # CONSTATÉ le 01/01/2027 : avec un VPN, le nom du poste menait à l'adresse de sa carte
+            # VirtualBox, qui était aussi celle de la console. Elle se répondait à elle-même.
+            $adresses = @(); $ici = @()
+            try { $adresses = @([Net.Dns]::GetHostAddresses($Poste) | ForEach-Object { $_.IPAddressToString }) } catch { }
+            try {
+                $ici = @([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() |
+                    ForEach-Object { $_.GetIPProperties().UnicastAddresses } | ForEach-Object { $_.Address.IPAddressToString })
+            } catch { }
+            $communes = @($adresses | Where-Object { $ici -contains $_ })
+            if ($communes.Count -gt 0 -and $Poste.Split('.')[0] -ne $env:COMPUTERNAME) {
+                Write-Erreur 'adresse' ($adresses -join ', ')
+                exit 3
+            }
+            if ($adresses.Count -gt 0) { $message += ' [' + ($adresses -join ', ') + ']' }
             Write-Erreur 'connexion' $message
             exit 3
         }
