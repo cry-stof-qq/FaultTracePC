@@ -388,8 +388,7 @@ savoir :
 
 **« Ce nom mène à une mauvaise adresse »** : le nom du poste mène aussi à une adresse
 du PC de la console. Cause fréquente : un VPN, ou une carte virtuelle (VirtualBox,
-Hyper-V) qui s'inscrit dans le DNS, souvent avec la même adresse d'un poste à
-l'autre. Sur le même réseau que le poste, couper le VPN et réessayer.
+Hyper-V), qui a souvent la même adresse d'un poste à l'autre. Sur le même réseau que le poste, couper le VPN et réessayer.
 
 ---
 
