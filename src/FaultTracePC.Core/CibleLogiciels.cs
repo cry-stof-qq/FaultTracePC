@@ -133,8 +133,8 @@ public sealed class LogicielsDUnPosteDistant : ICibleLogiciels
         var brut = string.IsNullOrWhiteSpace(detail) ? "" : Lang.T($" Message reçu : {detail.Trim()}", $" Message received: {detail.Trim()}");
         return code switch
         {
-            "connexion" => Lang.T($"{poste} : la gestion à distance de Windows ne répond pas, ou refuse ce compte. Poste éteint, ou droits d'administrateur manquants ? L'onglet Inventaire sait le vérifier.",
-                                  $"{poste}: Windows remote management does not answer, or refuses this account. Machine off, or missing administrator rights? The Inventory tab can check it.") + brut,
+            "connexion" => Lang.T($"{poste} : la gestion à distance de Windows ne répond pas, ou refuse ce compte. Un poste qui vient de démarrer peut mettre trois minutes à répondre. Sinon : poste éteint, ou droits d'administrateur manquants ? L'onglet Inventaire sait le vérifier.",
+                                  $"{poste}: Windows remote management does not answer, or refuses this account. A machine that has just started can take three minutes to answer. Otherwise: machine off, or missing administrator rights? The Inventory tab can check it.") + brut,
             "nom" => Lang.T($"« {poste} » n'est pas un nom Windows de poste. Retire-le de la liste, puis ajoute-le avec le nom que donne la commande « hostname ».",
                             $"“{poste}” is not a Windows machine name. Remove it from the list, then add it with the name given by the “hostname” command."),
             "absent" => Lang.T($"{poste} : FaultTracePC n'y est pas installé. Déploie-le d'abord depuis l'onglet Inventaire.",

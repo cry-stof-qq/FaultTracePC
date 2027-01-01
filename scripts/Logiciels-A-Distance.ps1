@@ -152,7 +152,14 @@ try {
 
     if (-not $session) {
         try { $session = Open-Session }
-        catch { Write-Erreur 'connexion' $_.Exception.Message; exit 3 }
+        catch {
+            # Les adresses avec le message : un nom qui mène aussi à une carte virtuelle (VirtualBox,
+            # Hyper-V) peut envoyer la console vers la mauvaise machine.
+            $message = $_.Exception.Message
+            try { $message += ' [' + (([Net.Dns]::GetHostAddresses($Poste) | ForEach-Object { $_.IPAddressToString }) -join ', ') + ']' } catch { }
+            Write-Erreur 'connexion' $message
+            exit 3
+        }
     }
 
     $depart = Invoke-Command -Session $session -ScriptBlock $deposer -ArgumentList $contenu, $Programme

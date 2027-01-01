@@ -63,6 +63,7 @@ internal static class CommandeLogiciels
         if (lecture.Choix is not { } choix) return Erreur(lecture.Erreur!);
 
         Console.WriteLine(Lang.T("Recherche des mises à jour (winget, Internet)…", "Searching for updates (winget, Internet)…"));
+        ReglagesWinget.OuvrirLesArchivesAvecTar(); // avant de charger winget ; sans effet dans une session
         var vus = ListeurWinget.Lister();
         if (!vus.Reussie) return Erreur(Lang.T($"winget n'a pas répondu : {vus.Detail}", $"winget did not answer: {vus.Detail}"));
 

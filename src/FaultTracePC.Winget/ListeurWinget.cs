@@ -113,7 +113,7 @@ public static class ListeurWinget
         PackageManager gestionnaire;
         try
         {
-            ReglagesWinget.Preparer();
+            ReglagesWinget.SePresenter();
             gestionnaire = new PackageManager();
         }
         catch (Exception e)

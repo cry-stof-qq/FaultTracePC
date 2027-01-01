@@ -62,10 +62,11 @@ internal static class CommandeDistante
         var lecture = ChoixLogiciels.Lire();
         if (lecture.Choix is not { } duPoste) return Refus("choix", lecture.Erreur);
 
+        ReglagesWinget.OuvrirLesArchivesAvecTar(); // avant de charger winget
         var vus = ListeurWinget.Lister();
         if (!vus.Reussie) return Refus("winget", vus.Detail);
         // Sans conséquence pour la plupart des logiciels, mais ceux livrés en archive échoueront.
-        if (ReglagesWinget.ArchivesAvecTar == false) ErrorLog.Write("winget", "SetUserSettings(archiveExtractionMethod=tar) = false");
+        if (ReglagesWinget.ArchivesAvecTar == false) ErrorLog.Write("winget", "settings.json: archiveExtractionMethod=tar not applied");
 
         if (demande.Identifiants is null)
         {

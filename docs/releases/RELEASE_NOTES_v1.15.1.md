@@ -5,7 +5,8 @@
 - **A stuck installer is given up after 15 minutes.** Downloads keep their longer limit. The list still stops there, because starting another installer on top would be risky: restart the computer, then start again.
 - **Failures are remembered.** A program whose update got stuck or failed on a computer is flagged, and "Tick everything" skips it until a newer version comes out. You can still tick it yourself.
 - **Programs delivered as archives, remotely.** winget opened them through Windows Explorer, which the system account does not have. They now go through `tar`, which ships with Windows.
-- **Clearer reasons.** winget's error codes are explained. An archive that winget could not open was reported as a failed installer.
+- **Clearer reasons.** winget's error codes are explained. An archive that winget could not open was reported as a failed installer. When a computer does not answer, the console now mentions the three minutes a freshly started Windows may need, and shows the addresses it found.
+- **Known limit: Microsoft Store format apps, remotely.** Windows does not let the system account register them (Teams, .NET Native Runtime, for example). Update them from a session on the computer.
 
 Update the console and every computer. The notes below are in French. The full English description of the software is here: **[FaultTracePC — diagnose, monitor and repair a Windows PC](https://palisser.fr/spip.php?article31)**
 
@@ -52,9 +53,12 @@ Cette version améliore la **mise à jour des logiciels**, après une première 
 
 Les codes d'erreur de winget les plus utiles sont expliqués, et écrits une seule fois. Une archive que winget n'avait pas pu ouvrir était présentée, à tort, comme un échec de l'installateur.
 
+Quand un poste ne répond pas, la console précise qu'un Windows qui vient de démarrer peut mettre trois minutes, et donne les adresses trouvées pour ce nom. Un nom qui mène aussi à une carte virtuelle (VirtualBox par exemple) peut envoyer la console vers la mauvaise machine.
+
 ## Limites, dites franchement
 
 - **Certains logiciels ne se mettent pas à jour avec winget**, ou seulement depuis une session ouverte sur le poste. FaultTracePC le dit. Dans le second cas, utilisez la boîte à outils sur le poste.
+- **Les applications au format du Microsoft Store** (Teams ou Microsoft .NET Native Runtime, par exemple) échouent à distance : Windows interdit au compte système de les enregistrer. Mettez-les à jour depuis une session ouverte sur le poste.
 - **Un très gros logiciel** qui télécharge pendant son installation peut dépasser les 15 minutes. Mettez-le à jour à la main.
 
 ## Ce qu'il faut mettre à jour, et où

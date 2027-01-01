@@ -49,7 +49,7 @@ public static class MetteurAJourWinget
         string? avant = null;
         try
         {
-            ReglagesWinget.Preparer();
+            ReglagesWinget.SePresenter();
             var gestionnaire = new PackageManager();
 
             var paquet = Installe(gestionnaire, demande.Identifiant);

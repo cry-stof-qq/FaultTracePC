@@ -24,6 +24,42 @@ public class MetteurAJourWingetTests
         Assert.Equal("tar", json.RootElement.GetProperty("installBehavior").GetProperty("archiveExtractionMethod").GetString());
     }
 
+    /// <summary>1.15.1 : le réglage est posé le temps de s'en servir, puis retiré par le dernier parti.</summary>
+    [Fact]
+    public void Le_reglage_des_archives_ne_reste_pas_sur_le_poste()
+    {
+        var racine = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var chemin = Path.Combine(racine, "defaultState", "settings.json");
+        try
+        {
+            var premier = ReglagesWinget.Poser(chemin)!;
+            Assert.Equal(ReglagesWinget.PourLeCompteSysteme, File.ReadAllText(chemin));
+
+            var second = ReglagesWinget.Poser(chemin)!;
+            ReglagesWinget.Retirer(premier, chemin);
+            Assert.True(File.Exists(chemin), "retiré alors qu'un autre s'en sert");
+            ReglagesWinget.Retirer(second, chemin);
+            Assert.False(File.Exists(chemin));
+        }
+        finally { Directory.Delete(racine, true); }
+    }
+
+    /// <summary>Un administrateur a pu régler winget pour le compte système : ses choix restent les siens.</summary>
+    [Fact]
+    public void Des_reglages_deja_presents_ne_sont_jamais_touches()
+    {
+        var racine = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var chemin = Path.Combine(racine, "settings.json");
+        Directory.CreateDirectory(racine);
+        try
+        {
+            File.WriteAllText(chemin, "{\"network\":{}}");
+            Assert.Null(ReglagesWinget.Poser(chemin));
+            Assert.Equal("{\"network\":{}}", File.ReadAllText(chemin));
+        }
+        finally { Directory.Delete(racine, true); }
+    }
+
     /// <summary>L'identifiant vient d'un catalogue extérieur : il ne doit jamais choisir un autre dossier.</summary>
     [Theory]
     [InlineData("GitHub.cli", "GitHub.cli")]
