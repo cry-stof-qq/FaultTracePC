@@ -80,9 +80,17 @@ public sealed class LogicielsDUnPosteDistant : ICibleLogiciels
 
     private readonly string _poste;
     private readonly Transport _transport;
+    private readonly Action<string> _journal;
 
-    public LogicielsDUnPosteDistant(string poste) : this(poste, (d, a, r) => TransportParScript.Envoyer(poste, d, a, r)) { }
-    internal LogicielsDUnPosteDistant(string poste, Transport transport) => (_poste, _transport) = (poste, transport);
+    public LogicielsDUnPosteDistant(string poste)
+        : this(poste, (d, a, r) => TransportParScript.Envoyer(poste, d, a, r), JournalMisesAJour.Ecrire) { }
+
+    /// <param name="journal">
+    /// Obligatoire, pour que chaque test choisisse : sans cela, leurs faux résultats s'écrivaient dans le
+    /// vrai journal du PC qui les lance (constaté le 01/01/2027).
+    /// </param>
+    internal LogicielsDUnPosteDistant(string poste, Transport transport, Action<string> journal) =>
+        (_poste, _transport, _journal) = (poste, transport, journal);
 
     public string Poste => _poste;
 
@@ -112,7 +120,7 @@ public sealed class LogicielsDUnPosteDistant : ICibleLogiciels
                 case { Type: TypeDeMessage.Etape, Identifiant: { } id, Etape: { } etape }: suivi.Etape(id, etape); break;
                 case { Type: TypeDeMessage.Resultat, Resultat: { } r }:
                     resultats.Add(r);
-                    JournalMisesAJour.Ecrire($"[{_poste}] {PlanMisesAJour.Phrase(r)}");
+                    _journal($"[{_poste}] {PlanMisesAJour.Phrase(r)}");
                     suivi.Fini(r);
                     break;
                 case { Type: TypeDeMessage.Ecarte, Ecarte: { } e }: ecartes.Add(e); break;
@@ -143,7 +151,7 @@ public sealed class LogicielsDUnPosteDistant : ICibleLogiciels
             }
         });
         if (changements is null) return new(null, erreur ?? Phrase("coupe", null, _poste));
-        JournalMisesAJour.Ecrire($"[{_poste}] Microsoft Store — {StoreDuPoste.Phrase(changements)}");
+        _journal($"[{_poste}] Microsoft Store — {StoreDuPoste.Phrase(changements)}");
         return new(changements);
     }
 

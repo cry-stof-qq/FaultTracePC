@@ -45,18 +45,21 @@ public class StoreDuPosteTests
     public void La_console_rend_ce_que_le_poste_a_vu_ou_sa_raison()
     {
         var accepte = false;
+        var journal = new List<string>();
         var bon = new LogicielsDUnPosteDistant("PC", (d, _, recu) =>
         {
             Assert.True(d.Store);
             recu(new(TypeDeMessage.StoreAccepte));
             recu(MessageDistant.Lire(new MessageDistant(TypeDeMessage.Store) { Changements = [new("A", "1.0", "2.0")] }.EnLigne())!);
-        }).MettreAJourLeStore(() => accepte = true);
+        }, journal.Add).MettreAJourLeStore(() => accepte = true);
         Assert.True(accepte);
         Assert.Contains("A 1.0 → 2.0", StoreDuPoste.Phrase(bon.Changements!));
+        Assert.StartsWith("[PC] Microsoft Store", journal.Single());
 
         foreach (var code in new[] { "store", "demande", "occupe" })
-            Assert.Contains("PC", new LogicielsDUnPosteDistant("PC", (_, _, recu) => recu(new(TypeDeMessage.Erreur) { Code = code, Detail = "x" })).MettreAJourLeStore(() => { }).Erreur);
-        Assert.NotNull(new LogicielsDUnPosteDistant("PC", (_, _, _) => { }).MettreAJourLeStore(() => { }).Erreur); // coupé
+            Assert.Contains("PC", new LogicielsDUnPosteDistant("PC", (_, _, recu) => recu(new(TypeDeMessage.Erreur) { Code = code, Detail = "x" }), journal.Add).MettreAJourLeStore(() => { }).Erreur);
+        Assert.NotNull(new LogicielsDUnPosteDistant("PC", (_, _, _) => { }, journal.Add).MettreAJourLeStore(() => { }).Erreur); // coupé
+        Assert.Single(journal); // un refus ou une réponse coupée ne change rien au poste
     }
 
     [Fact]

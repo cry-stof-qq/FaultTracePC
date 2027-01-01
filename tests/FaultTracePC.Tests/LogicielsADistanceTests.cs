@@ -109,7 +109,7 @@ public class LogicielsADistanceTests
             Assert.Null(d.Identifiants); // lister n'est jamais une demande de mise à jour
             recu(new(TypeDeMessage.Liste) { Logiciels = [Vu("A.A")], Choix = Choix(new ChoixLogiciel { Identifiant = "A.A", JamaisMettreAJour = true }), SessionOuverte = true });
             recu(new(TypeDeMessage.Fin));
-        });
+        }, _ => Assert.Fail("lister n'est pas un changement : rien au journal"));
         var r = cible.Lister();
         Assert.Null(r.Erreur);
         Assert.Equal(true, r.SessionOuverte);
@@ -124,13 +124,15 @@ public class LogicielsADistanceTests
     [Fact]
     public void Une_reponse_coupee_n_est_jamais_une_reussite()
     {
+        var journal = new List<string>();
         var cible = new LogicielsDUnPosteDistant("PC", (d, _, recu) =>
-            recu(new(TypeDeMessage.Resultat) { Resultat = new(new(d.Identifiants![0], "A"), IssueMiseAJour.Reussie, "1.0", "2.0") }));
+            recu(new(TypeDeMessage.Resultat) { Resultat = new(new(d.Identifiants![0], "A"), IssueMiseAJour.Reussie, "1.0", "2.0") }), journal.Add);
         var b = cible.Executer(Plan(), Choix(), Muet, TestContext.Current.CancellationToken);
         Assert.Single(b.Resultats);
         Assert.NotNull(b.Erreur);
+        Assert.StartsWith("[PC] A", journal.Single()); // la console garde la trace, avec le nom du poste
 
-        var muette = new LogicielsDUnPosteDistant("PC", (_, _, _) => { });
+        var muette = new LogicielsDUnPosteDistant("PC", (_, _, _) => { }, _ => { });
         Assert.NotNull(muette.Lister().Erreur);
         Assert.Null(muette.Lister().Vus);
         Assert.NotNull(muette.Executer(Plan(), Choix(), Muet, TestContext.Current.CancellationToken).Erreur);
@@ -143,7 +145,7 @@ public class LogicielsADistanceTests
         {
             recu(new(TypeDeMessage.Ecarte) { Ecarte = new("A.A", "A", MotifEcarte.ExcluParChoix) });
             recu(new(TypeDeMessage.Resultat) { Resultat = new(new("B.B", "B"), IssueMiseAJour.Reussie, "1.0", "2.0") });
-        });
+        }, _ => { });
         var b = cible.Executer(Plan(), Choix(), Muet, TestContext.Current.CancellationToken);
         Assert.Null(b.Erreur);
         Assert.Equal("A.A", b.Ecartes.Single().Identifiant);
