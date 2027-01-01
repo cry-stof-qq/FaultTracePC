@@ -611,6 +611,10 @@ public static class L
     public static string SoftSettingsTip => Lang.T(
         "Sélectionne d'abord une ligne. Permet de ne jamais mettre à jour ce logiciel, ou de donner des paramètres à son installateur.",
         "Select a line first. Lets you never update this program, or give arguments to its installer.");
+    public static string SoftStore => Lang.T("🛍 Applications du Store", "🛍 Store apps");
+    public static string SoftStoreTip => Lang.T(
+        "Demande au Microsoft Store du poste de mettre à jour ses applications.",
+        "Asks the computer's Microsoft Store to update its apps.");
     public static string SoftShowAll => Lang.T("Afficher aussi les logiciels à jour", "Also show up-to-date programs");
     public static string SoftShowAllTip => Lang.T(
         "Pour régler d'avance un logiciel qui n'a pas encore de mise à jour.",

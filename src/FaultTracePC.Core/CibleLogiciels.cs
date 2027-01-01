@@ -127,6 +127,26 @@ public sealed class LogicielsDUnPosteDistant : ICibleLogiciels
         return new(resultats, ecartes, erreur);
     }
 
+    /// <summary>1.15.2 — le Microsoft Store du poste met à jour ses applications. Dure plusieurs minutes.</summary>
+    /// <param name="accepte">Appelé, depuis un autre fil, dès que le Store a accepté.</param>
+    public BilanDuStore MettreAJourLeStore(Action accepte)
+    {
+        IReadOnlyList<MajDuStore>? changements = null;
+        string? erreur = null;
+        _transport(DemandeDistante.PourLeStore(), CancellationToken.None, m =>
+        {
+            switch (m)
+            {
+                case { Type: TypeDeMessage.StoreAccepte }: accepte(); break;
+                case { Type: TypeDeMessage.Store, Changements: { } c }: changements = c; break;
+                case { Type: TypeDeMessage.Erreur }: erreur ??= Phrase(m.Code, m.Detail, _poste); break;
+            }
+        });
+        if (changements is null) return new(null, erreur ?? Phrase("coupe", null, _poste));
+        JournalMisesAJour.Ecrire($"[{_poste}] Microsoft Store — {StoreDuPoste.Phrase(changements)}");
+        return new(changements);
+    }
+
     /// <summary>Le code du poste ou du script, en clair. Fonction pure.</summary>
     internal static string Phrase(string? code, string? detail, string poste)
     {
@@ -149,6 +169,9 @@ public sealed class LogicielsDUnPosteDistant : ICibleLogiciels
                                $"{poste}: another software update is already running there. Wait for it to finish."),
             "choix" => Lang.T($"{poste} : son fichier des choix est illisible, rien n'a été mis à jour.",
                               $"{poste}: its choices file cannot be read, nothing was updated.") + brut,
+            "store" => Lang.T($"Le Store de {poste} a refusé la demande : {detail}.", $"The Store on {poste} refused the request: {detail}."),
+            "demande" => Lang.T($"{poste} : FaultTracePC y est trop ancien pour cette demande. Déploie la même version que cette console.",
+                                $"{poste}: FaultTracePC is too old there for this request. Deploy the same version as this console."),
             "winget" => Lang.T($"{poste} : winget n'y a pas répondu.", $"{poste}: winget did not answer there.") + brut,
             _ => Lang.T($"{poste} : erreur inattendue, rien ne dit que la mise à jour a été faite.",
                         $"{poste}: unexpected error, nothing shows that the update was done.") + brut,

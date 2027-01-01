@@ -152,7 +152,7 @@ public class LogicielsADistanceTests
     [Fact]
     public void Chaque_code_a_sa_phrase_et_nomme_le_poste()
     {
-        var phrases = new[] { "connexion", "adresse", "absent", "muet", "perdu", "occupe", "choix", "winget", "script" }
+        var phrases = new[] { "connexion", "adresse", "absent", "muet", "perdu", "occupe", "choix", "winget", "demande", "script" }
             .Select(c => LogicielsDUnPosteDistant.Phrase(c, "x", "PC-1")).ToList();
         Assert.Equal(phrases.Count, phrases.Distinct().Count());
         Assert.All(phrases, p => Assert.StartsWith("PC-1", p));

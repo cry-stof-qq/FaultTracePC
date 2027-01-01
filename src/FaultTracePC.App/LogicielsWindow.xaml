@@ -41,6 +41,9 @@
                     <Button x:Name="BtnReglages" Content="{x:Static loc:L.SoftSettings}" Padding="10,6" Margin="0,0,16,4"
                             IsEnabled="False" Click="BtnReglages_Click" ToolTip="{x:Static loc:L.SoftSettingsTip}"
                             ToolTipService.ShowOnDisabled="True"/>
+                    <!-- Poste distant seulement : sur ce poste-ci, le Store s'ouvre directement. -->
+                    <Button x:Name="BtnStore" Content="{x:Static loc:L.SoftStore}" Padding="10,6" Margin="0,0,16,4"
+                            Visibility="Collapsed" Click="BtnStore_Click" ToolTip="{x:Static loc:L.SoftStoreTip}"/>
                     <CheckBox x:Name="ChkTous" Content="{x:Static loc:L.SoftShowAll}" VerticalAlignment="Center" Margin="0,0,0,4"
                               Checked="ChkTous_Changed" Unchecked="ChkTous_Changed" ToolTip="{x:Static loc:L.SoftShowAllTip}"/>
                 </WrapPanel>

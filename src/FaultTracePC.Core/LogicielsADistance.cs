@@ -13,12 +13,21 @@ namespace FaultTracePC.Core;
 /// </summary>
 /// <param name="Identifiants">Null : seulement lister. Sinon, les logiciels cochés dans la console.</param>
 /// <param name="Choix">Les choix de la console ; ceux du poste s'y ajoutent sur place.</param>
-public sealed record DemandeDistante(int Format, IReadOnlyList<string>? Identifiants, ChoixLogiciels Choix)
+/// <param name="Store">1.15.2 : demander au Microsoft Store du poste de mettre à jour ses applications.</param>
+public sealed record DemandeDistante(int Format, IReadOnlyList<string>? Identifiants, ChoixLogiciels Choix, bool Store = false)
 {
     public const int FormatActuel = 1;
+
+    /// <summary>
+    /// Un format à part : un poste plus ancien ignorerait « Store » et répondrait par une simple liste.
+    /// Là, il refuse la demande (« demande »), et la console sait quoi dire.
+    /// </summary>
+    public const int FormatStore = 2;
+
+    public static DemandeDistante PourLeStore() => new(FormatStore, null, new ChoixLogiciels { Format = ChoixLogiciels.FormatActuel }, Store: true);
 }
 
-public enum TypeDeMessage { Liste, Ecarte, Commence, Etape, Resultat, Erreur, Fin }
+public enum TypeDeMessage { Liste, Ecarte, Commence, Etape, Resultat, Erreur, Fin, StoreAccepte, Store }
 
 /// <summary>
 /// Une ligne de la réponse, en JSON. Des CODES, jamais de phrase : c'est la console qui les écrit,
@@ -46,7 +55,10 @@ public sealed record MessageDistant(TypeDeMessage Type)
     public EtapeMiseAJour? Etape { get; init; }
     public ResultatMiseAJour? Resultat { get; init; }
 
-    /// <summary>Erreur : connexion, absent, muet, perdu (script) ; demande, choix, winget, occupe, interne (poste).</summary>
+    /// <summary>Store : ce qui a changé de version pendant l'observation ; vide si rien.</summary>
+    public IReadOnlyList<MajDuStore>? Changements { get; init; }
+
+    /// <summary>Erreur : connexion, adresse, absent, muet, perdu (script) ; demande, choix, winget, store, occupe, interne (poste).</summary>
     public string? Code { get; init; }
 
     /// <summary>Texte brut de Windows ou de winget : cité, jamais interprété.</summary>
@@ -77,7 +89,8 @@ public sealed record MessageDistant(TypeDeMessage Type)
         try
         {
             var d = JsonSerializer.Deserialize<DemandeDistante>(texte, Json);
-            return d is { Format: DemandeDistante.FormatActuel, Choix.Logiciels: not null }
+            return d is { Format: DemandeDistante.FormatActuel, Store: false, Choix.Logiciels: not null }
+                    or { Format: DemandeDistante.FormatStore, Store: true, Choix.Logiciels: not null }
                 && d.Choix.Logiciels.All(l => l is not null && !string.IsNullOrWhiteSpace(l.Identifiant)) ? d : null;
         }
         catch (JsonException) { return null; }

@@ -58,6 +58,8 @@ internal static class CommandeDistante
 
         if (MessageDistant.LireDemande(texte) is not { } demande) return Refus("demande");
 
+        if (demande.Store) return Store(dire, Refus);
+
         // Les exclusions du poste valent aussi pour la console. Illisibles : rien n'est mis à jour.
         var lecture = ChoixLogiciels.Lire();
         if (lecture.Choix is not { } duPoste) return Refus("choix", lecture.Erreur);
@@ -110,6 +112,19 @@ internal static class CommandeDistante
                 dire(new(TypeDeMessage.Resultat) { Resultat = r with { Demande = r.Demande with { Parametres = null } } });
             },
             arret.Token);
+        return 0;
+    }
+
+    /// <summary>1.15.2 — le verrou aussi : un installateur de winget et le Store ne doivent pas se gêner.</summary>
+    private static int Store(Action<MessageDistant> dire, Func<string, string?, int> refus)
+    {
+        using var verrou = VerrouMisesAJour.Prendre();
+        if (verrou is null) return refus("occupe", null);
+
+        var bilan = StoreDuPoste.MettreAJour(() => dire(new(TypeDeMessage.StoreAccepte)));
+        if (bilan.Changements is not { } changements) return refus("store", bilan.Erreur);
+        JournalMisesAJour.Ecrire("Microsoft Store — " + StoreDuPoste.Phrase(changements) + Lang.T(" (demandé par la console de parc)", " (requested by the fleet console)"));
+        dire(new(TypeDeMessage.Store) { Changements = changements });
         return 0;
     }
 

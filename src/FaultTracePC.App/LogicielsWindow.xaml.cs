@@ -56,7 +56,7 @@ public partial class LogicielsWindow : Window
         TxtEntete.Text += Lang.T(" sur ", " on ") + poste;
         TxtIntro.Text = L.SoftIntroRemote;
         TxtInternet.Text = L.ParkRemoteWingetInternet;
-        TxtDistance.Visibility = Visibility.Visible;
+        TxtDistance.Visibility = BtnStore.Visibility = Visibility.Visible;
     }
 
     /// <summary>Une seule fenêtre par poste : deux listes lanceraient deux installateurs ensemble.</summary>
@@ -489,13 +489,39 @@ public partial class LogicielsWindow : Window
             "FaultTracePC", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    // ------------------------------------------------------------------ Microsoft Store (1.15.2)
+
+    private async void BtnStore_Click(object sender, RoutedEventArgs e)
+    {
+        if (_occupe || _cible is not LogicielsDUnPosteDistant distant) return;
+        var poste = distant.Poste;
+        if (MessageBox.Show(this,
+                Lang.T($"Le Microsoft Store de {poste} va mettre à jour ses applications, toutes à la fois : on ne peut pas choisir lesquelles. Une application ouverte peut se fermer : préviens la personne. Si aucune session n'est ouverte, certaines applications ne seront pas mises à jour. Continuer ?",
+                       $"The Microsoft Store on {poste} will update its apps, all at once: you cannot choose which ones. An open app may close: warn the person. If nobody is signed in, some apps will not be updated. Continue?"),
+                "FaultTracePC — confirmation", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+
+        Occuper(true, Lang.T("Préparation…", "Preparing…"));
+        try
+        {
+            // « Invoke », qui attend : sinon ce message pourrait passer après le résultat et l'effacer.
+            var bilan = await Task.Run(() => distant.MettreAJourLeStore(() => Dispatcher.Invoke(() => TxtStatut.Text = StoreDuPoste.DemandeAcceptee)));
+            TxtStatut.Text = bilan.Changements is { } c ? StoreDuPoste.Phrase(c, montrees: 8) : bilan.Erreur;
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("LogicielsWindow.Store", ex);
+            TxtStatut.Text = Lang.T($"La mise à jour s'est arrêtée : {ex.Message}", $"The update stopped: {ex.Message}");
+        }
+        finally { Occuper(false, null); }
+    }
+
     // ------------------------------------------------------------------ utilitaires
 
     private void Occuper(bool occupe, string? statut)
     {
         _occupe = occupe;
         PbTravail.Visibility = occupe ? Visibility.Visible : Visibility.Collapsed;
-        BtnChercher.IsEnabled = ChkTous.IsEnabled = !occupe;
+        BtnChercher.IsEnabled = BtnStore.IsEnabled = ChkTous.IsEnabled = !occupe;
         if (statut is not null) TxtStatut.Text = statut;
         ActualiserBoutons();
     }
